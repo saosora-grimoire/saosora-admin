@@ -307,9 +307,16 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     // Description SEO
     const descField = document.createElement("div");
     descField.className = "fieldGroup";
+    const descHeader = document.createElement("div");
+    descHeader.className = "sectionTitleRow";
     const descLabel = document.createElement("label");
     descLabel.className = "fieldLabel";
     descLabel.textContent = "Descripción SEO (meta description)";
+    const genDescBtn = document.createElement("button");
+    genDescBtn.type = "button";
+    genDescBtn.className = "btn btnSm";
+    genDescBtn.textContent = "Generar automáticamente";
+
     const descArea = document.createElement("textarea");
     descArea.className = "textarea";
     descArea.rows = 2;
@@ -317,7 +324,30 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     descArea.addEventListener("input", () => {
       novel.description = descArea.value;
     });
-    descField.append(descLabel, descArea);
+
+    genDescBtn.addEventListener("click", () => {
+      const titleText = (novel.title || "").trim() || "esta novela";
+      const topGenres = (Array.isArray(novel.generos) ? novel.generos : [])
+        .slice(0, 3)
+        .map((g) => String(g).trim().toLowerCase())
+        .filter(Boolean);
+
+      let genrePhrase = "esta novela ligera";
+      if (topGenres.length === 1) {
+        genrePhrase = `esta novela ligera de ${topGenres[0]}`;
+      } else if (topGenres.length === 2) {
+        genrePhrase = `esta novela ligera de ${topGenres[0]} y ${topGenres[1]}`;
+      } else if (topGenres.length === 3) {
+        genrePhrase = `esta novela ligera de ${topGenres[0]}, ${topGenres[1]} y ${topGenres[2]}`;
+      }
+
+      const generated = `Lee ${titleText} en español. Descarga los volúmenes traducidos de ${genrePhrase}. Maquetación de calidad por Saosora.`;
+      novel.description = generated;
+      descArea.value = generated;
+    });
+
+    descHeader.append(descLabel, genDescBtn);
+    descField.append(descHeader, descArea);
     editorContainer.appendChild(descField);
 
     // Toggles (Finalizada, +18, Sin traducción, Borrador)
@@ -798,14 +828,61 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
 
           const rowC = document.createElement("div");
           rowC.className = "formGrid2";
-          rowC.append(
-            makeTextField("Enlace MediaFire", vol.mediafire || "", (v) => {
-              vol.mediafire = v;
-            }, { mono: true, placeholder: "https://www.mediafire.com/..." }).group,
-            makeTextField("Enlace Patreon (exclusivo)", vol.patreon || "", (v) => {
-              vol.patreon = v;
-            }, { mono: true, placeholder: "https://www.patreon.com/posts/..." }).group,
+
+          const linkTypeGroup = document.createElement("div");
+          linkTypeGroup.className = "fieldGroup";
+          const linkTypeLbl = document.createElement("label");
+          linkTypeLbl.className = "fieldLabel";
+          linkTypeLbl.textContent = "Plataforma de descarga";
+          const linkTypeSel = document.createElement("select");
+          linkTypeSel.className = "select";
+          linkTypeSel.innerHTML = `
+            <option value="mediafire">MediaFire</option>
+            <option value="patreon">Patreon (exclusivo)</option>
+          `;
+          let activePlatform = vol.patreon ? "patreon" : "mediafire";
+          linkTypeSel.value = activePlatform;
+          linkTypeGroup.append(linkTypeLbl, linkTypeSel);
+
+          const linkUrlField = makeTextField(
+            activePlatform === "patreon" ? "Enlace Patreon" : "Enlace MediaFire",
+            activePlatform === "patreon" ? vol.patreon || "" : vol.mediafire || "",
+            (v) => {
+              if (activePlatform === "patreon") {
+                vol.patreon = v;
+                vol.mediafire = "";
+              } else {
+                vol.mediafire = v;
+                vol.patreon = "";
+              }
+            },
+            {
+              mono: true,
+              placeholder:
+                activePlatform === "patreon"
+                  ? "https://www.patreon.com/posts/..."
+                  : "https://www.mediafire.com/...",
+            },
           );
+          const linkUrlLabel = linkUrlField.group.querySelector(".fieldLabel");
+
+          linkTypeSel.addEventListener("change", () => {
+            const currentUrl = linkUrlField.input.value;
+            activePlatform = linkTypeSel.value;
+            if (activePlatform === "patreon") {
+              vol.patreon = currentUrl;
+              vol.mediafire = "";
+              linkUrlLabel.textContent = "Enlace Patreon";
+              linkUrlField.input.placeholder = "https://www.patreon.com/posts/...";
+            } else {
+              vol.mediafire = currentUrl;
+              vol.patreon = "";
+              linkUrlLabel.textContent = "Enlace MediaFire";
+              linkUrlField.input.placeholder = "https://www.mediafire.com/...";
+            }
+          });
+
+          rowC.append(linkTypeGroup, linkUrlField.group);
 
           const rowD = document.createElement("div");
           rowD.className = "formGrid2";
