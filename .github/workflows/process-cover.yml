@@ -1,0 +1,49 @@
+name: Process and Upload Cover
+
+on:
+  workflow_dispatch:
+    inputs:
+      tmpKey:
+        description: "Clave temporal en R2 (_tmp/...)"
+        required: true
+        type: string
+      novelId:
+        description: "ID de novela (3 dígitos, ej. 001)"
+        required: true
+        type: string
+      scanSlug:
+        description: "Slug del scan (kebab-case)"
+        required: true
+        type: string
+      fileName:
+        description: "Nombre base de archivo sin extensión (ej. v01)"
+        required: true
+        type: string
+
+jobs:
+  process-cover:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Process and upload cover to R2
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ vars.R2_BUCKET_NAME || 'img' }}
+          TMP_KEY: ${{ inputs.tmpKey }}
+          NOVEL_ID: ${{ inputs.novelId }}
+          SCAN_SLUG: ${{ inputs.scanSlug }}
+          FILE_NAME: ${{ inputs.fileName }}
+        run: node scripts/process-cover.mjs

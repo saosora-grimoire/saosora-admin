@@ -1,0 +1,890 @@
+import { api } from "../api.js";
+import { createMarkdownField } from "../components/markdownField.js";
+import { createCoverUploader } from "../components/coverUploader.js";
+
+function slugify(text) {
+  return String(text || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function defaultVolumeCoverName(vol) {
+  if (vol.archivoPortada) return vol.archivoPortada;
+  const numStr = String(vol.numero ?? 1);
+  const parts = numStr.split(".");
+  const intPart = String(Number.parseInt(parts[0] || "0", 10) || 0).padStart(2, "0");
+  const base = parts.length > 1 ? `v${intPart}.${parts[1]}` : `v${intPart}`;
+  return `${base}${vol.sufijoPortada || ""}`;
+}
+
+function createEmptyNovel(nextId) {
+  const today = new Date().toISOString().slice(0, 10);
+  return {
+    title: "",
+    description: "",
+    draft: false,
+    id: nextId || "001",
+    nombreJapones: "",
+    nombreIngles: "",
+    autor: "",
+    ilustrador: "",
+    demografia: "",
+    generos: [],
+    portada: "",
+    estado: "",
+    sinTraduccion: false,
+    contenidoAdulto: false,
+    relacionadas: [],
+    nota: "",
+    sinopsis: "",
+    descargas: [
+      {
+        grupo: "",
+        slugGrupo: "",
+        volumenes: [
+          {
+            numero: 1,
+            estado: "publicado",
+            fechaActualizacion: today,
+            creditos: { traductor: "", maquetador: "Saosora" },
+            mediafire: "",
+          },
+        ],
+      },
+    ],
+  };
+}
+
+export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
+  const state = {
+    novels: [],
+    demografias: [],
+    generos: [],
+    nextId: "001",
+    search: "",
+    selectedSlug: null,
+    isNew: false,
+    sha: null,
+    novel: null,
+    r2Covers: [],
+  };
+
+  root.innerHTML = "";
+  const layout = document.createElement("div");
+  layout.className = "novelsLayout";
+
+  const sidebar = document.createElement("aside");
+  sidebar.className = "card novelsSidebar";
+
+  const editorContainer = document.createElement("section");
+  editorContainer.className = "card editorCard";
+  editorContainer.innerHTML = '<p class="textSecondary">Selecciona una novela o crea una nueva.</p>';
+
+  layout.append(sidebar, editorContainer);
+  root.appendChild(layout);
+
+  async function loadCatalog() {
+    const data = await api.listNovels();
+    state.novels = data.novels || [];
+    state.demografias = data.demografias || [];
+    state.generos = data.generos || [];
+    state.nextId = data.nextId || "001";
+    renderSidebar();
+  }
+
+  function renderSidebar() {
+    sidebar.innerHTML = "";
+
+    const top = document.createElement("div");
+    top.className = "sidebarTop";
+
+    const heading = document.createElement("h1");
+    heading.style.fontSize = "var(--textLg)";
+    heading.textContent = `Novelas (${state.novels.length})`;
+
+    const newBtn = document.createElement("button");
+    newBtn.type = "button";
+    newBtn.className = "btn btnPrimary btnSm pressable";
+    newBtn.textContent = "+ Nueva";
+    newBtn.addEventListener("click", () => {
+      state.isNew = true;
+      state.selectedSlug = "";
+      state.sha = null;
+      state.novel = createEmptyNovel(state.nextId);
+      state.r2Covers = [];
+      renderSidebar();
+      renderEditor();
+    });
+
+    top.append(heading, newBtn);
+
+    const searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.className = "input";
+    searchInput.placeholder = "Buscar por título o ID…";
+    searchInput.value = state.search;
+
+    const list = document.createElement("div");
+    list.className = "novelsList";
+
+    function populateList() {
+      list.innerHTML = "";
+      const q = state.search.trim().toLowerCase();
+      const filtered = state.novels.filter(
+        (n) =>
+          !q ||
+          n.title.toLowerCase().includes(q) ||
+          n.slug.toLowerCase().includes(q) ||
+          n.id.includes(q),
+      );
+      for (const n of filtered) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `novelListItem ${!state.isNew && state.selectedSlug === n.slug ? "isSelected" : ""}`;
+
+        const titleSpan = document.createElement("span");
+        titleSpan.className = "novelListTitle";
+        titleSpan.textContent = n.title;
+
+        const idSpan = document.createElement("span");
+        idSpan.className = "novelListId";
+        idSpan.textContent = n.id;
+
+        btn.append(titleSpan, idSpan);
+        btn.addEventListener("click", () => openNovel(n.slug));
+        list.appendChild(btn);
+      }
+    }
+
+    searchInput.addEventListener("input", () => {
+      state.search = searchInput.value;
+      populateList();
+    });
+
+    populateList();
+    sidebar.append(top, searchInput, list);
+  }
+
+  async function refreshCovers(novelId) {
+    if (!novelId || novelId === "000") {
+      state.r2Covers = [];
+      return;
+    }
+    try {
+      const res = await api.listCovers(novelId);
+      state.r2Covers = res.items || [];
+    } catch {
+      state.r2Covers = [];
+    }
+  }
+
+  async function openNovel(slug) {
+    editorContainer.innerHTML = '<p class="textSecondary">Cargando ficha de novela…</p>';
+    try {
+      const data = await api.getNovel(slug);
+      state.isNew = false;
+      state.selectedSlug = slug;
+      state.sha = data.sha;
+      state.novel = data.novel;
+      await refreshCovers(data.novel.id);
+      renderSidebar();
+      renderEditor();
+    } catch (err) {
+      notify(err.message || "Error al abrir la novela.", "error");
+    }
+  }
+
+  function renderEditor() {
+    const novel = state.novel;
+    if (!novel) return;
+
+    editorContainer.innerHTML = "";
+
+    // Header
+    const header = document.createElement("div");
+    header.className = "editorHeader";
+    const h2 = document.createElement("h2");
+    h2.className = "editorTitle";
+    h2.textContent = state.isNew ? "Nueva novela" : novel.title || state.selectedSlug;
+
+    const headerBadges = document.createElement("div");
+    headerBadges.style.display = "flex";
+    headerBadges.style.gap = "var(--space2)";
+    if (!state.isNew) {
+      const slugBadge = document.createElement("span");
+      slugBadge.className = "badge mono";
+      slugBadge.textContent = `${state.selectedSlug}.md`;
+      headerBadges.appendChild(slugBadge);
+    }
+    header.append(h2, headerBadges);
+    editorContainer.appendChild(header);
+
+    // Basic metadata
+    const basicGrid = document.createElement("div");
+    basicGrid.className = "formGrid2";
+
+    const makeTextField = (label, value, onInput, { mono = false, placeholder = "" } = {}) => {
+      const g = document.createElement("div");
+      g.className = "fieldGroup";
+      const l = document.createElement("label");
+      l.className = "fieldLabel";
+      l.textContent = label;
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.className = `input ${mono ? "inputMono" : ""}`;
+      inp.value = value || "";
+      inp.placeholder = placeholder;
+      inp.addEventListener("input", () => onInput(inp.value, inp));
+      g.append(l, inp);
+      return { group: g, input: inp };
+    };
+
+    let slugManual = false;
+    let slugFieldObj = null;
+
+    const titleField = makeTextField("Título *", novel.title, (v) => {
+      novel.title = v;
+      if (state.isNew && !slugManual && slugFieldObj) {
+        state.selectedSlug = slugify(v);
+        slugFieldObj.input.value = state.selectedSlug;
+      }
+    });
+    basicGrid.appendChild(titleField.group);
+
+    if (state.isNew) {
+      slugFieldObj = makeTextField(
+        "Nombre de archivo (slug .md) *",
+        state.selectedSlug,
+        (v) => {
+          slugManual = true;
+          state.selectedSlug = slugify(v);
+        },
+        { mono: true, placeholder: "mi-novela-ligera" },
+      );
+      basicGrid.appendChild(slugFieldObj.group);
+    }
+
+    const idField = makeTextField(
+      "ID (3 dígitos) *",
+      novel.id,
+      (v) => {
+        novel.id = v;
+      },
+      { mono: true, placeholder: "001" },
+    );
+    idField.input.addEventListener("change", async () => {
+      await refreshCovers(novel.id);
+      renderCoverSection();
+    });
+    basicGrid.appendChild(idField.group);
+
+    basicGrid.appendChild(
+      makeTextField("Nombre japonés", novel.nombreJapones, (v) => {
+        novel.nombreJapones = v;
+      }).group,
+    );
+    basicGrid.appendChild(
+      makeTextField("Nombre inglés", novel.nombreIngles, (v) => {
+        novel.nombreIngles = v;
+      }).group,
+    );
+    basicGrid.appendChild(
+      makeTextField("Autor", novel.autor, (v) => {
+        novel.autor = v;
+      }).group,
+    );
+    basicGrid.appendChild(
+      makeTextField("Ilustrador", novel.ilustrador, (v) => {
+        novel.ilustrador = v;
+      }).group,
+    );
+
+    editorContainer.appendChild(basicGrid);
+
+    // Description SEO
+    const descField = document.createElement("div");
+    descField.className = "fieldGroup";
+    const descLabel = document.createElement("label");
+    descLabel.className = "fieldLabel";
+    descLabel.textContent = "Descripción SEO (meta description)";
+    const descArea = document.createElement("textarea");
+    descArea.className = "textarea";
+    descArea.rows = 2;
+    descArea.value = novel.description || "";
+    descArea.addEventListener("input", () => {
+      novel.description = descArea.value;
+    });
+    descField.append(descLabel, descArea);
+    editorContainer.appendChild(descField);
+
+    // Toggles (Finalizada, +18, Sin traducción, Borrador)
+    const togglesBar = document.createElement("div");
+    togglesBar.className = "togglesBar";
+
+    const makeToggle = (label, checked, onChange) => {
+      const lbl = document.createElement("label");
+      lbl.className = "toggleRow";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = Boolean(checked);
+      cb.addEventListener("change", () => onChange(cb.checked));
+      const span = document.createElement("span");
+      span.textContent = label;
+      lbl.append(cb, span);
+      return lbl;
+    };
+
+    togglesBar.append(
+      makeToggle("Novela finalizada", String(novel.estado || "").toLowerCase() === "finalizado", (c) => {
+        novel.estado = c ? "finalizado" : "";
+      }),
+      makeToggle("Contenido +18", novel.contenidoAdulto === true, (c) => {
+        novel.contenidoAdulto = c;
+      }),
+      makeToggle("Sin traducción (original en español)", novel.sinTraduccion === true, (c) => {
+        novel.sinTraduccion = c;
+      }),
+      makeToggle("Borrador (draft)", novel.draft === true, (c) => {
+        novel.draft = c;
+      }),
+    );
+    editorContainer.appendChild(togglesBar);
+
+    // Demografía (4 predefinidas + manual)
+    const demoGroup = document.createElement("div");
+    demoGroup.className = "fieldGroup";
+    const demoLabel = document.createElement("label");
+    demoLabel.className = "fieldLabel";
+    demoLabel.textContent = "Demografía";
+
+    const demoRow = document.createElement("div");
+    demoRow.className = "formGrid2";
+    const demoSelect = document.createElement("select");
+    demoSelect.className = "select";
+
+    const emptyOpt = document.createElement("option");
+    emptyOpt.value = "";
+    emptyOpt.textContent = "— Seleccionar demografía —";
+    demoSelect.appendChild(emptyOpt);
+
+    for (const d of state.demografias) {
+      const opt = document.createElement("option");
+      opt.value = d;
+      opt.textContent = d;
+      demoSelect.appendChild(opt);
+    }
+    const customOpt = document.createElement("option");
+    customOpt.value = "__custom__";
+    customOpt.textContent = "Otra (escribir manualmente)…";
+    demoSelect.appendChild(customOpt);
+
+    const demoCustomInput = document.createElement("input");
+    demoCustomInput.type = "text";
+    demoCustomInput.className = "input";
+    demoCustomInput.placeholder = "Escribe una nueva demografía…";
+
+    const isKnownDemo = !novel.demografia || state.demografias.includes(novel.demografia);
+    demoSelect.value = isKnownDemo ? novel.demografia || "" : "__custom__";
+    demoCustomInput.hidden = isKnownDemo;
+    if (!isKnownDemo) demoCustomInput.value = novel.demografia;
+
+    demoSelect.addEventListener("change", () => {
+      if (demoSelect.value === "__custom__") {
+        demoCustomInput.hidden = false;
+        demoCustomInput.focus();
+        novel.demografia = demoCustomInput.value;
+      } else {
+        demoCustomInput.hidden = true;
+        novel.demografia = demoSelect.value;
+      }
+    });
+    demoCustomInput.addEventListener("input", () => {
+      novel.demografia = demoCustomInput.value;
+    });
+
+    demoRow.append(demoSelect, demoCustomInput);
+    demoGroup.append(demoLabel, demoRow);
+    editorContainer.appendChild(demoGroup);
+
+    // Géneros (predefinidos + agregar manual)
+    const genresGroup = document.createElement("div");
+    genresGroup.className = "fieldGroup";
+    const genresLabel = document.createElement("span");
+    genresLabel.className = "fieldLabel";
+    genresLabel.textContent = "Géneros";
+
+    const selectedGenres = new Set(Array.isArray(novel.generos) ? novel.generos : []);
+    const allGenres = [...new Set([...state.generos, ...selectedGenres])].sort((a, b) =>
+      a.localeCompare(b, "es", { sensitivity: "base" }),
+    );
+
+    const chipsWrap = document.createElement("div");
+    chipsWrap.className = "chipsWrap";
+
+    function renderGenreChips() {
+      chipsWrap.innerHTML = "";
+      for (const g of allGenres) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = `chipBtn ${selectedGenres.has(g) ? "isSelected" : ""}`;
+        chip.textContent = g;
+        chip.addEventListener("click", () => {
+          if (selectedGenres.has(g)) selectedGenres.delete(g);
+          else selectedGenres.add(g);
+          novel.generos = [...selectedGenres];
+          renderGenreChips();
+        });
+        chipsWrap.appendChild(chip);
+      }
+    }
+    renderGenreChips();
+
+    const addGenreRow = document.createElement("div");
+    addGenreRow.className = "inlineAddRow";
+    const newGenreInput = document.createElement("input");
+    newGenreInput.type = "text";
+    newGenreInput.className = "input";
+    newGenreInput.placeholder = "Agregar nuevo género…";
+    const addGenreBtn = document.createElement("button");
+    addGenreBtn.type = "button";
+    addGenreBtn.className = "btn btnSm";
+    addGenreBtn.textContent = "Agregar";
+    addGenreBtn.addEventListener("click", () => {
+      const val = newGenreInput.value.trim();
+      if (!val) return;
+      if (!allGenres.includes(val)) allGenres.push(val);
+      selectedGenres.add(val);
+      novel.generos = [...selectedGenres];
+      newGenreInput.value = "";
+      renderGenreChips();
+    });
+    addGenreRow.append(newGenreInput, addGenreBtn);
+
+    genresGroup.append(genresLabel, chipsWrap, addGenreRow);
+    editorContainer.appendChild(genresGroup);
+
+    // Series relacionadas
+    const relGroup = document.createElement("div");
+    relGroup.className = "fieldGroup";
+    const relLabel = document.createElement("span");
+    relLabel.className = "fieldLabel";
+    relLabel.textContent = "Series relacionadas (IDs de 3 dígitos)";
+
+    const relChips = document.createElement("div");
+    relChips.className = "chipsWrap";
+    novel.relacionadas = Array.isArray(novel.relacionadas) ? novel.relacionadas : [];
+
+    const datalistId = "novelsDatalist";
+    const datalist = document.createElement("datalist");
+    datalist.id = datalistId;
+    for (const n of state.novels) {
+      const opt = document.createElement("option");
+      opt.value = n.id;
+      opt.label = `${n.id} — ${n.title}`;
+      datalist.appendChild(opt);
+    }
+
+    function renderRelChips() {
+      relChips.innerHTML = "";
+      for (const relId of novel.relacionadas) {
+        const match = state.novels.find((n) => n.id === relId);
+        const badge = document.createElement("button");
+        badge.type = "button";
+        badge.className = "chipBtn isSelected mono";
+        badge.textContent = match ? `${relId} · ${match.title} ×` : `${relId} ×`;
+        badge.title = "Quitar serie relacionada";
+        badge.addEventListener("click", () => {
+          novel.relacionadas = novel.relacionadas.filter((id) => id !== relId);
+          renderRelChips();
+        });
+        relChips.appendChild(badge);
+      }
+    }
+    renderRelChips();
+
+    const addRelRow = document.createElement("div");
+    addRelRow.className = "inlineAddRow";
+    const relInput = document.createElement("input");
+    relInput.type = "text";
+    relInput.className = "input inputMono";
+    relInput.setAttribute("list", datalistId);
+    relInput.placeholder = "ID ej. 004";
+    const addRelBtn = document.createElement("button");
+    addRelBtn.type = "button";
+    addRelBtn.className = "btn btnSm";
+    addRelBtn.textContent = "Añadir ID";
+    addRelBtn.addEventListener("click", () => {
+      const clean = relInput.value.replace(/\D/g, "").padStart(3, "0");
+      if (!clean || clean === "000") return;
+      if (!novel.relacionadas.includes(clean)) novel.relacionadas.push(clean);
+      relInput.value = "";
+      renderRelChips();
+    });
+    addRelRow.append(relInput, addRelBtn, datalist);
+    relGroup.append(relLabel, relChips, addRelRow);
+    editorContainer.appendChild(relGroup);
+
+    // Portada principal (selector R2 + ruta manual)
+    const coverSection = document.createElement("div");
+    coverSection.className = "sectionBlock";
+    editorContainer.appendChild(coverSection);
+
+    function renderCoverSection() {
+      coverSection.innerHTML = "";
+      const row = document.createElement("div");
+      row.className = "sectionTitleRow";
+      const lbl = document.createElement("span");
+      lbl.className = "fieldLabel";
+      lbl.textContent = `Portada principal (R2: ${novel.id || "000"}/...)`;
+
+      const refreshBtn = document.createElement("button");
+      refreshBtn.type = "button";
+      refreshBtn.className = "btn btnSm";
+      refreshBtn.textContent = "Refrescar R2";
+      refreshBtn.addEventListener("click", async () => {
+        refreshBtn.disabled = true;
+        await refreshCovers(novel.id);
+        renderCoverSection();
+      });
+      row.append(lbl, refreshBtn);
+
+      const manualInput = document.createElement("input");
+      manualInput.type = "text";
+      manualInput.className = "input inputMono";
+      manualInput.placeholder = "ej. onigiri-novels/v01";
+      manualInput.value = novel.portada || "";
+      manualInput.addEventListener("input", () => {
+        novel.portada = manualInput.value;
+      });
+
+      const gallery = document.createElement("div");
+      gallery.className = "coverGallery";
+
+      if (state.r2Covers.length === 0) {
+        const emptyMsg = document.createElement("p");
+        emptyMsg.className = "textMuted";
+        emptyMsg.style.fontSize = "var(--textSm)";
+        emptyMsg.textContent = "No se encontraron portadas en R2 para este ID.";
+        coverSection.append(row, manualInput, emptyMsg);
+        return;
+      }
+
+      for (const item of state.r2Covers) {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `coverOption ${novel.portada === item.path ? "isSelected" : ""}`;
+        card.innerHTML = `
+          <div class="coverThumbFrame">
+            <picture>
+              ${item.hasAvif ? `<source srcset="${item.avifUrl}" type="image/avif" />` : ""}
+              <img class="coverThumbImg" src="${item.hasJpg ? item.jpgUrl : item.avifUrl}" alt="${item.path}" loading="lazy" />
+            </picture>
+          </div>
+          <span class="coverOptionPath">${item.path}</span>
+        `;
+        card.addEventListener("click", () => {
+          novel.portada = item.path;
+          manualInput.value = item.path;
+          renderCoverSection();
+        });
+        gallery.appendChild(card);
+      }
+
+      coverSection.append(row, manualInput, gallery);
+    }
+    renderCoverSection();
+
+    // Sinopsis (multilínea + negrita/cursiva, SIN links)
+    const sinopsisField = createMarkdownField({
+      id: "novelSinopsisInput",
+      label: "Sinopsis (multilínea, negrita y cursiva — sin enlaces)",
+      value: novel.sinopsis || "",
+      allowLinks: false,
+      rows: 6,
+      onChange: (v) => {
+        novel.sinopsis = v;
+      },
+    });
+    editorContainer.appendChild(sinopsisField.element);
+
+    // Nota encima de descargas (multilínea + negrita/cursiva + links)
+    const notaField = createMarkdownField({
+      id: "novelNotaInput",
+      label: "Nota encima de descargas (opcional: multilínea, negrita, cursiva y enlaces)",
+      value: novel.nota || "",
+      allowLinks: true,
+      rows: 3,
+      placeholder: "Deja vacío si no hay nota.",
+      onChange: (v) => {
+        novel.nota = v;
+      },
+    });
+    editorContainer.appendChild(notaField.element);
+
+    // Descargas y Volúmenes
+    const downloadsSection = document.createElement("div");
+    downloadsSection.className = "sectionBlock";
+    editorContainer.appendChild(downloadsSection);
+
+    function renderDownloads() {
+      downloadsSection.innerHTML = "";
+      novel.descargas = Array.isArray(novel.descargas) ? novel.descargas : [];
+
+      const topRow = document.createElement("div");
+      topRow.className = "sectionTitleRow";
+      const title = document.createElement("h3");
+      title.textContent = "Descargas y Volúmenes";
+      const addGroupBtn = document.createElement("button");
+      addGroupBtn.type = "button";
+      addGroupBtn.className = "btn btnSm";
+      addGroupBtn.textContent = "+ Agregar grupo de scan";
+      addGroupBtn.addEventListener("click", () => {
+        novel.descargas.push({
+          grupo: "",
+          slugGrupo: "",
+          volumenes: [],
+        });
+        renderDownloads();
+      });
+      topRow.append(title, addGroupBtn);
+      downloadsSection.appendChild(topRow);
+
+      novel.descargas.forEach((group, gIdx) => {
+        const groupCard = document.createElement("div");
+        groupCard.className = "scanGroupCard";
+
+        const gHeader = document.createElement("div");
+        gHeader.className = "formGrid2";
+
+        const gName = makeTextField("Nombre del Scan (grupo)", group.grupo, (v) => {
+          group.grupo = v;
+          gSlug.input.placeholder = slugify(v) || "slug-del-scan";
+          volumeUploaders.forEach((u) => u.refreshPath());
+        });
+
+        const gSlug = makeTextField(
+          "slugGrupo (opcional, kebab-case R2)",
+          group.slugGrupo,
+          (v) => {
+            group.slugGrupo = v;
+            volumeUploaders.forEach((u) => u.refreshPath());
+          },
+          { mono: true, placeholder: slugify(group.grupo) || "slug-del-scan" },
+        );
+
+        gHeader.append(gName.group, gSlug.group);
+
+        const gActions = document.createElement("div");
+        gActions.className = "sectionTitleRow";
+        const addVolBtn = document.createElement("button");
+        addVolBtn.type = "button";
+        addVolBtn.className = "btn btnSm btnPrimary";
+        addVolBtn.textContent = "+ Agregar volumen";
+        addVolBtn.addEventListener("click", () => {
+          const vols = group.volumenes || [];
+          const lastNum = vols.length > 0 ? Number(vols[vols.length - 1].numero) || 0 : 0;
+          vols.push({
+            numero: Math.floor(lastNum) + 1,
+            estado: "publicado",
+            fechaActualizacion: new Date().toISOString().slice(0, 10),
+            creditos: { traductor: "", maquetador: "Saosora" },
+            mediafire: "",
+          });
+          group.volumenes = vols;
+          renderDownloads();
+        });
+
+        const delGroupBtn = document.createElement("button");
+        delGroupBtn.type = "button";
+        delGroupBtn.className = "btn btnSm btnDanger";
+        delGroupBtn.textContent = "Eliminar grupo";
+        delGroupBtn.addEventListener("click", () => {
+          novel.descargas.splice(gIdx, 1);
+          renderDownloads();
+        });
+        gActions.append(addVolBtn, delGroupBtn);
+
+        groupCard.append(gHeader, gActions);
+
+        const volumeUploaders = [];
+        const getActiveScanSlug = () => (group.slugGrupo || slugify(group.grupo)).trim();
+
+        (group.volumenes || []).forEach((vol, vIdx) => {
+          vol.creditos = vol.creditos || {};
+          const volCard = document.createElement("div");
+          volCard.className = "volumeCard";
+
+          const vHead = document.createElement("div");
+          vHead.className = "volumeHeader";
+          const vTitle = document.createElement("strong");
+          vTitle.textContent = `Volumen ${vol.numero ?? ""}${vol.variante ? ` (${vol.variante})` : ""}`;
+          const delVolBtn = document.createElement("button");
+          delVolBtn.type = "button";
+          delVolBtn.className = "btn btnSm btnDanger";
+          delVolBtn.textContent = "Eliminar";
+          delVolBtn.addEventListener("click", () => {
+            group.volumenes.splice(vIdx, 1);
+            renderDownloads();
+          });
+          vHead.append(vTitle, delVolBtn);
+
+          const rowA = document.createElement("div");
+          rowA.className = "formGrid3";
+
+          const numF = makeTextField("Número", String(vol.numero ?? ""), (v) => {
+            vol.numero = v === "" ? 0 : Number(v);
+            vTitle.textContent = `Volumen ${vol.numero ?? ""}${vol.variante ? ` (${vol.variante})` : ""}`;
+            uploader.setFileName(defaultVolumeCoverName(vol));
+          }, { mono: true });
+
+          const varF = makeTextField("Variante (opcional)", vol.variante || "", (v) => {
+            vol.variante = v;
+            vTitle.textContent = `Volumen ${vol.numero ?? ""}${vol.variante ? ` (${vol.variante})` : ""}`;
+          }, { placeholder: "Ex, +, Parte 2" });
+
+          const ordF = makeTextField("Orden (opcional)", vol.orden ?? "", (v) => {
+            vol.orden = v;
+          }, { mono: true, placeholder: "1.01" });
+
+          const estadoGroup = document.createElement("div");
+          estadoGroup.className = "fieldGroup";
+          const estadoLbl = document.createElement("label");
+          estadoLbl.className = "fieldLabel";
+          estadoLbl.textContent = "Estado";
+          const estadoSel = document.createElement("select");
+          estadoSel.className = "select";
+          estadoSel.innerHTML = `
+            <option value="publicado">publicado</option>
+            <option value="no publicado">no publicado</option>
+          `;
+          estadoSel.value = vol.estado === "no publicado" ? "no publicado" : "publicado";
+          estadoSel.addEventListener("change", () => {
+            vol.estado = estadoSel.value;
+          });
+          estadoGroup.append(estadoLbl, estadoSel);
+
+          const dateGroup = document.createElement("div");
+          dateGroup.className = "fieldGroup";
+          const dateLbl = document.createElement("label");
+          dateLbl.className = "fieldLabel";
+          dateLbl.textContent = "Fecha actualización";
+          const dateInp = document.createElement("input");
+          dateInp.type = "date";
+          dateInp.className = "input inputMono";
+          dateInp.value = vol.fechaActualizacion || "";
+          dateInp.addEventListener("input", () => {
+            vol.fechaActualizacion = dateInp.value;
+          });
+          dateGroup.append(dateLbl, dateInp);
+
+          rowA.append(numF.group, varF.group, ordF.group, estadoGroup, dateGroup);
+
+          const rowB = document.createElement("div");
+          rowB.className = "formGrid3";
+          rowB.append(
+            makeTextField("Traductor", vol.creditos.traductor || "", (v) => {
+              vol.creditos.traductor = v;
+            }).group,
+            makeTextField("Grupo crédito (opcional)", vol.creditos.grupo || "", (v) => {
+              vol.creditos.grupo = v;
+            }).group,
+            makeTextField("Maquetador", vol.creditos.maquetador || "Saosora", (v) => {
+              vol.creditos.maquetador = v;
+            }).group,
+          );
+
+          const rowC = document.createElement("div");
+          rowC.className = "formGrid2";
+          rowC.append(
+            makeTextField("Enlace MediaFire", vol.mediafire || "", (v) => {
+              vol.mediafire = v;
+            }, { mono: true, placeholder: "https://www.mediafire.com/..." }).group,
+            makeTextField("Enlace Patreon (exclusivo)", vol.patreon || "", (v) => {
+              vol.patreon = v;
+            }, { mono: true, placeholder: "https://www.patreon.com/posts/..." }).group,
+          );
+
+          const rowD = document.createElement("div");
+          rowD.className = "formGrid2";
+          const sufF = makeTextField("sufijoPortada (opcional)", vol.sufijoPortada || "", (v) => {
+            vol.sufijoPortada = v;
+            uploader.setFileName(defaultVolumeCoverName(vol));
+          }, { mono: true, placeholder: "-ex" });
+          const archF = makeTextField("archivoPortada (opcional)", vol.archivoPortada || "", (v) => {
+            vol.archivoPortada = v;
+            uploader.setFileName(defaultVolumeCoverName(vol));
+          }, { mono: true, placeholder: "v01-esp" });
+          rowD.append(sufF.group, archF.group);
+
+          const uploader = createCoverUploader({
+            getNovelId: () => novel.id,
+            getScanSlug: getActiveScanSlug,
+            initialFileName: defaultVolumeCoverName(vol),
+            notify,
+            onUploaded: async (res) => {
+              await refreshCovers(novel.id);
+              if (!novel.portada) {
+                novel.portada = res.shortPath;
+              }
+              renderCoverSection();
+            },
+          });
+          volumeUploaders.push(uploader);
+
+          volCard.append(vHead, rowA, rowB, rowC, rowD, uploader.element);
+          groupCard.appendChild(volCard);
+        });
+
+        downloadsSection.appendChild(groupCard);
+      });
+    }
+    renderDownloads();
+
+    // Save bar
+    const saveBar = document.createElement("div");
+    saveBar.className = "stickySaveBar";
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "button";
+    saveBtn.className = "btn btnPrimary pressable";
+    saveBtn.textContent = state.isNew ? "Crear novela y hacer commit" : "Guardar cambios en GitHub";
+
+    saveBtn.addEventListener("click", async () => {
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Guardando…";
+      try {
+        if (state.isNew) {
+          const res = await api.createNovel({
+            slug: state.selectedSlug || slugify(novel.title),
+            novel,
+          });
+          state.isNew = false;
+          state.selectedSlug = res.slug;
+          state.sha = res.sha;
+          notify(`Novela creada (${res.slug}.md)`, "success");
+        } else {
+          const res = await api.updateNovel(state.selectedSlug, {
+            sha: state.sha,
+            novel,
+          });
+          state.sha = res.sha;
+          notify(`Cambios guardados en ${state.selectedSlug}.md`, "success");
+        }
+        await loadCatalog();
+        renderEditor();
+      } catch (err) {
+        notify(err.message || "Error al guardar la novela.", "error");
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = state.isNew ? "Crear novela y hacer commit" : "Guardar cambios en GitHub";
+      }
+    });
+
+    saveBar.appendChild(saveBtn);
+    editorContainer.appendChild(saveBar);
+  }
+
+  await loadCatalog();
+}

@@ -1,0 +1,16 @@
+{
+  "name": "saosora-admin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler pages dev public",
+    "process-cover": "node scripts/process-cover.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.750.0",
+    "jose": "^6.0.10",
+    "js-yaml": "^4.1.0",
+    "sharp": "^0.33.5"
+  }
+}

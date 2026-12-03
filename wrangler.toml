@@ -1,0 +1,7 @@
+name = "saosora-admin"
+compatibility_date = "2025-04-01"
+pages_build_output_dir = "public"
+
+[[r2_buckets]]
+binding = "IMG_BUCKET"
+bucket_name = "img"
