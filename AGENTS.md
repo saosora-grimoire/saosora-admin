@@ -77,7 +77,10 @@ Panel de administración ligero para gestionar el contenido de **Saosora Grimoir
 
 ## 3. Variables de Entorno y Secretos
 
-### En Cloudflare Pages (`saosora-admin` → Settings → Environment variables)
+### En Cloudflare Pages (`saosora-admin` → Settings → Builds & deployments / Environment variables)
+
+- **Build command:** `npm ci --omit=dev` (instala únicamente `jose` y `js-yaml` para Pages Functions, omitiendo `sharp` y `@aws-sdk/client-s3`).
+- **Build output directory:** `public`.
 
 | Nombre | Tipo | Descripción |
 | ------ | ---- | ----------- |

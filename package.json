@@ -8,9 +8,11 @@
     "process-cover": "node scripts/process-cover.mjs"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.750.0",
     "jose": "^6.0.10",
-    "js-yaml": "^4.1.0",
+    "js-yaml": "^4.1.0"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "^3.750.0",
     "sharp": "^0.33.5"
   }
 }
