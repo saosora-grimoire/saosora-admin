@@ -175,17 +175,33 @@
     width: min(100%, var(--containerMax));
     margin-inline: auto;
     min-height: var(--navHeight);
-    padding: var(--space2) var(--space4);
-    display: flex;
+    padding: var(--space3);
+    display: grid;
+    grid-template-columns: 1fr auto;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space4);
-    flex-wrap: wrap;
+    gap: var(--space3);
+    border-radius: var(--radiusLg);
+  }
+
+  @media (min-width: 44rem) {
+    .headerBar {
+      padding: var(--space2) var(--space4);
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space4);
+      border-radius: var(--radiusFull);
+    }
   }
 
   .adminMain {
-    padding-top: var(--space5);
+    padding-top: var(--space4);
     padding-bottom: var(--space6);
+  }
+
+  @media (min-width: 44rem) {
+    .adminMain {
+      padding-top: var(--space5);
+    }
   }
 }
 
@@ -228,37 +244,53 @@
     display: flex;
     align-items: center;
     gap: var(--space3);
+    min-width: 0;
   }
 
-  .brandBadge {
-    width: 2rem;
-    height: 2rem;
+  .brandLogoFrame {
+    width: 2.125rem;
+    height: 2.125rem;
     border-radius: var(--radiusSm);
-    background: var(--colorAccent);
-    color: var(--colorOnAccent);
+    overflow: hidden;
+    flex-shrink: 0;
+    background: var(--bgSubtle);
+    border: 1px solid var(--borderSubtle);
+    box-shadow: var(--shadowXs);
     display: grid;
     place-items: center;
-    font-weight: 700;
-    font-size: var(--textSm);
+  }
+
+  .brandLogoImg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
   }
 
   .brandText {
     display: flex;
     flex-direction: column;
     line-height: 1.2;
+    min-width: 0;
   }
 
   .brandTitle {
     font-weight: 600;
     font-size: var(--textSm);
+    white-space: nowrap;
   }
 
   .brandSub {
     font-family: var(--fontMono);
     font-size: var(--textXs);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .panelNav {
+    grid-column: 1 / -1;
+    order: 3;
     display: flex;
     align-items: center;
     gap: var(--space1);
@@ -269,15 +301,29 @@
   }
 
   .panelNavBtn {
+    flex: 1;
     border: 0;
     background: transparent;
     color: var(--textSecondary);
-    padding: 0.4rem 0.95rem;
+    padding: 0.45rem 0.95rem;
     border-radius: var(--radiusFull);
     font-size: var(--textSm);
     font-weight: 500;
     cursor: pointer;
+    text-align: center;
     transition: background var(--durationFast) var(--easeOut), color var(--durationFast) var(--easeOut);
+  }
+
+  @media (min-width: 44rem) {
+    .panelNav {
+      order: 0;
+      flex: 0 0 auto;
+    }
+
+    .panelNavBtn {
+      flex: 0 0 auto;
+      padding: 0.4rem 0.95rem;
+    }
   }
 
   .panelNavBtn:hover {
@@ -303,10 +349,16 @@
     border-radius: var(--radiusFull);
     background: var(--bgSubtle);
     border: 1px solid var(--borderSubtle);
-    max-width: 15rem;
+    max-width: 7.5rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  @media (min-width: 44rem) {
+    .userBadge {
+      max-width: 15rem;
+    }
   }
 
   .pressable {
@@ -380,14 +432,21 @@
     background: var(--bgSurface);
     border: 1px solid var(--borderSubtle);
     border-radius: var(--radiusLg);
-    padding: var(--space5);
+    padding: var(--space4);
     box-shadow: var(--shadowSm);
+  }
+
+  @media (min-width: 44rem) {
+    .card {
+      padding: var(--space5);
+    }
   }
 
   .fieldGroup {
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
+    min-width: 0;
   }
 
   .fieldLabel {
@@ -406,7 +465,29 @@
     border: 1px solid var(--borderDefault);
     background: var(--bgElevated);
     color: var(--textPrimary);
-    font-size: var(--textSm);
+    font-size: var(--textBase);
+  }
+
+  @media (min-width: 44rem) {
+    .input,
+    .select,
+    .textarea {
+      font-size: var(--textSm);
+    }
+  }
+
+  @media (pointer: coarse) {
+    .iconButton {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    .btn:not(.btnSm),
+    .panelNavBtn,
+    .input,
+    .select {
+      min-height: 2.75rem;
+    }
   }
 
   .textarea {
@@ -543,13 +624,22 @@
 
   .toastRegion {
     position: fixed;
-    right: var(--space4);
-    bottom: var(--space4);
+    left: var(--space3);
+    right: var(--space3);
+    bottom: var(--space3);
     z-index: 300;
     display: flex;
     flex-direction: column;
     gap: var(--space2);
-    max-width: min(24rem, calc(100vw - 2rem));
+  }
+
+  @media (min-width: 44rem) {
+    .toastRegion {
+      left: auto;
+      right: var(--space4);
+      bottom: var(--space4);
+      max-width: 24rem;
+    }
   }
 
   .toast {

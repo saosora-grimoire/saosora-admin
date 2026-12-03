@@ -6,6 +6,10 @@
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#0b0d11" />
     <title>Saosora Admin</title>
+    <link rel="icon" href="/img/icon/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/img/icon/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/img/icon/favicon-16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/img/icon/apple-icon.png" />
     <script src="/js/theme.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -23,7 +27,10 @@
     <header id="siteHeader" class="siteHeader">
       <div class="headerBar glassPill">
         <div class="brandBlock">
-          <span class="brandBadge" aria-hidden="true">S</span>
+          <picture class="brandLogoFrame">
+            <source srcset="/img/logo.avif" type="image/avif" />
+            <img class="brandLogoImg" src="/img/logo.png" alt="Saosora Grimoire" width="32" height="32" />
+          </picture>
           <div class="brandText">
             <span class="brandTitle">Saosora Admin</span>
             <span class="brandSub textMuted" id="repoBadge">saosora-grimoire</span>

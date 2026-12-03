@@ -117,6 +117,9 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       state.r2Covers = [];
       renderSidebar();
       renderEditor();
+      if (window.matchMedia("(max-width: 59.99rem)").matches) {
+        editorContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     });
 
     top.append(heading, newBtn);
@@ -192,6 +195,9 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       await refreshCovers(data.novel.id);
       renderSidebar();
       renderEditor();
+      if (window.matchMedia("(max-width: 59.99rem)").matches) {
+        editorContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     } catch (err) {
       notify(err.message || "Error al abrir la novela.", "error");
     }
