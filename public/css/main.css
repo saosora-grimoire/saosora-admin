@@ -113,7 +113,7 @@
     --space6: 2rem;
 
     --containerMax: 78rem;
-    --gutter: clamp(0.75rem, 3vw, 2rem);
+    --gutter: clamp(0.625rem, 3vw, 2rem);
     --navHeight: 3.5rem;
     --navOffset: clamp(0.625rem, 1.5vw, 1rem);
     --navClearance: calc(var(--navHeight) + var(--navOffset) * 2 + var(--space4));
@@ -357,13 +357,14 @@
   }
 
   .userBadge {
+    display: none;
     font-family: var(--fontMono);
     font-size: var(--textXs);
     padding: 0.3rem 0.65rem;
     border-radius: var(--radiusFull);
     background: var(--bgSubtle);
     border: 1px solid var(--borderSubtle);
-    max-width: 7.5rem;
+    max-width: 15rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -371,7 +372,7 @@
 
   @media (min-width: 44rem) {
     .userBadge {
-      max-width: 15rem;
+      display: inline-block;
     }
   }
 
@@ -715,50 +716,23 @@
   }
 
   .stickySaveBar {
-    position: sticky;
-    bottom: 0;
-    z-index: 40;
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: var(--space3);
-    margin-inline: -0.875rem;
-    margin-bottom: -0.875rem;
-    padding: var(--space3) 0.875rem max(var(--space3), env(safe-area-inset-bottom));
-    border-top: 1px solid var(--borderDefault);
-    background: var(--glassBgStrong);
-    backdrop-filter: blur(var(--glassBlur)) saturate(var(--glassSaturate));
-    -webkit-backdrop-filter: blur(var(--glassBlur)) saturate(var(--glassSaturate));
-    border-bottom-left-radius: var(--radiusLg);
-    border-bottom-right-radius: var(--radiusLg);
+    padding-top: var(--space4);
+    border-top: 1px solid var(--borderSubtle);
   }
 
   .stickySaveBar .btnPrimary {
     width: 100%;
+    min-height: 2.875rem;
   }
 
   @media (min-width: 44rem) {
-    .stickySaveBar {
-      margin-inline: calc(var(--space5) * -1);
-      margin-bottom: calc(var(--space5) * -1);
-      padding: var(--space3) var(--space5) max(var(--space3), env(safe-area-inset-bottom));
-    }
-
     .stickySaveBar .btnPrimary {
       width: auto;
-    }
-  }
-
-  @media (min-width: 60rem) {
-    .stickySaveBar {
-      position: static;
-      margin: 0;
-      padding: var(--space4) 0 0;
-      border-top-color: var(--borderSubtle);
-      background: transparent;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      border-radius: 0;
+      min-height: 0;
     }
   }
 }

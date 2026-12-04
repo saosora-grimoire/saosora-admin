@@ -153,7 +153,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       setMobileView("editor");
       renderSidebar();
       renderEditor();
-      if (window.matchMedia("(max-width: 59.99rem)").matches) {
+      if (window.matchMedia("(max-width: 47.99rem)").matches) {
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     });
@@ -255,7 +255,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       await refreshCovers(data.novel.id);
       renderSidebar();
       renderEditor();
-      if (window.matchMedia("(max-width: 59.99rem)").matches) {
+      if (window.matchMedia("(max-width: 47.99rem)").matches) {
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     } catch (err) {
@@ -274,15 +274,25 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     const header = document.createElement("div");
     header.className = "editorHeader";
 
+    const headerTop = document.createElement("div");
+    headerTop.className = "editorHeaderTop mobileOnly";
+
     const backBtn = document.createElement("button");
     backBtn.type = "button";
-    backBtn.className = "btn btnSm mobileOnly mobileBackBtn";
+    backBtn.className = "btn btnSm";
     backBtn.textContent = "← Novelas";
     backBtn.addEventListener("click", () => {
       setMobileView("list");
       renderSidebar();
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
+
+    const mobileSaveBtn = document.createElement("button");
+    mobileSaveBtn.type = "button";
+    mobileSaveBtn.className = "btn btnPrimary btnSm pressable";
+    mobileSaveBtn.textContent = state.isNew ? "Crear" : "Guardar";
+
+    headerTop.append(backBtn, mobileSaveBtn);
 
     const titleRow = document.createElement("div");
     titleRow.className = "editorHeaderTitleRow";
@@ -301,7 +311,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       headerBadges.appendChild(slugBadge);
     }
     titleRow.append(h2, headerBadges);
-    header.append(backBtn, titleRow);
+    header.append(headerTop, titleRow);
     editorContainer.appendChild(header);
 
     // Basic metadata
@@ -1239,6 +1249,8 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     saveBtn.addEventListener("click", async () => {
       saveBtn.disabled = true;
       saveBtn.textContent = "Guardando…";
+      mobileSaveBtn.disabled = true;
+      mobileSaveBtn.textContent = "Guardando…";
       try {
         const r2Renames = [];
         for (const group of novel.descargas || []) {
@@ -1301,8 +1313,12 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       } finally {
         saveBtn.disabled = false;
         saveBtn.textContent = state.isNew ? "Crear novela y hacer commit" : "Guardar cambios en GitHub";
+        mobileSaveBtn.disabled = false;
+        mobileSaveBtn.textContent = state.isNew ? "Crear" : "Guardar";
       }
     });
+
+    mobileSaveBtn.addEventListener("click", () => saveBtn.click());
 
     saveBar.appendChild(saveBtn);
     editorContainer.appendChild(saveBar);

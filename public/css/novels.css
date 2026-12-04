@@ -6,7 +6,7 @@
     align-items: start;
   }
 
-  @media (max-width: 59.99rem) {
+  @media (max-width: 47.99rem) {
     .novelsLayout[data-mobile-view="list"] .editorCard {
       display: none;
     }
@@ -16,13 +16,15 @@
     }
   }
 
+  @media (min-width: 48rem) {
+    .mobileOnly {
+      display: none;
+    }
+  }
+
   @media (min-width: 60rem) {
     .novelsLayout {
       grid-template-columns: 20rem minmax(0, 1fr);
-    }
-
-    .mobileOnly {
-      display: none;
     }
   }
 
@@ -71,10 +73,17 @@
     gap: 0.3rem;
   }
 
-  @media (min-width: 60rem) {
+  @media (min-width: 48rem) {
     .novelsList {
       overflow-y: auto;
+      max-height: 13.5rem;
       padding-right: 0.2rem;
+    }
+  }
+
+  @media (min-width: 60rem) {
+    .novelsList {
+      max-height: none;
     }
   }
 
@@ -94,7 +103,7 @@
     transition: background var(--durationFast) var(--easeOut), border-color var(--durationFast) var(--easeOut);
   }
 
-  @media (min-width: 60rem) {
+  @media (min-width: 48rem) {
     .novelListItem {
       padding: 0.55rem 0.65rem;
       min-height: 0;
@@ -148,8 +157,11 @@
     border-bottom: 1px solid var(--borderSubtle);
   }
 
-  .mobileBackBtn {
-    align-self: flex-start;
+  .editorHeaderTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space2);
   }
 
   .editorHeaderTitleRow {
@@ -174,14 +186,24 @@
 
   .formGrid2 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    grid-template-columns: 1fr;
     gap: var(--space3);
   }
 
   .formGrid3 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
+    grid-template-columns: 1fr;
     gap: var(--space3);
+  }
+
+  @media (min-width: 36rem) {
+    .formGrid2 {
+      grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    }
+
+    .formGrid3 {
+      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    }
   }
 
   @media (min-width: 44rem) {
@@ -257,6 +279,12 @@
   .inlineAddRow .input {
     flex: 1;
     min-width: 0;
+  }
+
+  @media (pointer: coarse) {
+    .inlineAddRow .btnSm {
+      min-height: 2.75rem;
+    }
   }
 
   .relSearchBox {
