@@ -1,6 +1,7 @@
 import { jsonResponse, parseJsonBody, HttpError } from "../../lib/http.js";
 import { getGitHubConfig, fetchAllNovelsViaGraphQL, putRepoFile } from "../../lib/github.js";
 import { parseFrontMatter, padNovelId, serializeNovelMarkdown } from "../../lib/markdown.js";
+import { normalizeR2Renames, renameScanSlugsInR2, rewriteCoverPathForRenames } from "../../lib/r2.js";
 
 const DEFAULT_DEMOGRAFIAS = [
   "Shounen (Juvenil, Chicos)",
@@ -99,11 +100,23 @@ export async function onRequestPost(context) {
     throw new HttpError("El slug del archivo es inválido.", 400);
   }
 
-  const markdown = serializeNovelMarkdown(body.novel || body);
+  const rawNovel = body.novel || body;
+  const r2Renames = normalizeR2Renames(body.r2Renames);
+  const novelData =
+    r2Renames.length > 0 && rawNovel.portada
+      ? { ...rawNovel, portada: rewriteCoverPathForRenames(rawNovel.portada, r2Renames) }
+      : rawNovel;
+
+  if (r2Renames.length > 0 && padNovelId(novelData.id) !== "000" && !context.env.IMG_BUCKET) {
+    throw new HttpError("Falta el binding R2 IMG_BUCKET en Cloudflare Pages.", 500);
+  }
+
+  const markdown = serializeNovelMarkdown(novelData);
   const filePath = `content/novelas/${slug}.md`;
   const commitMsg = `feat(novelas): crear ${slug}`;
 
   const result = await putRepoFile(cfg, filePath, markdown, commitMsg, context.data.user);
+  const r2Result = await renameScanSlugsInR2(context.env.IMG_BUCKET, novelData.id, r2Renames);
 
   return jsonResponse(
     {
@@ -112,6 +125,7 @@ export async function onRequestPost(context) {
       path: filePath,
       sha: result?.content?.sha || null,
       commitSha: result?.commit?.sha || null,
+      r2Moved: r2Result.moved,
     },
     201,
   );

@@ -11,6 +11,23 @@ function slugify(text) {
     .replace(/^-+|-+$/g, "");
 }
 
+function getGroupScanSlug(group) {
+  const raw = String(group?.slugGrupo || "").trim() || slugify(group?.grupo || "");
+  return raw.replace(/^\/+|\/+$/g, "").replace(/[^a-zA-Z0-9._-]/g, "");
+}
+
+function rewriteCoverPath(portada, renames) {
+  const clean = String(portada || "").trim().replace(/^\/+/, "");
+  if (!clean) return clean;
+  for (const { from, to } of renames) {
+    const prefix = `${from}/`;
+    if (clean.startsWith(prefix)) {
+      return `${to}/${clean.slice(prefix.length)}`;
+    }
+  }
+  return clean;
+}
+
 function defaultVolumeCoverName(vol) {
   if (vol.archivoPortada) return vol.archivoPortada;
   const numStr = String(vol.numero ?? 1);
@@ -70,6 +87,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     sha: null,
     novel: null,
     r2Covers: [],
+    initialGroupSlugs: new WeakMap(),
   };
 
   root.innerHTML = "";
@@ -115,6 +133,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       state.sha = null;
       state.novel = createEmptyNovel(state.nextId);
       state.r2Covers = [];
+      state.initialGroupSlugs = new WeakMap();
       renderSidebar();
       renderEditor();
       if (window.matchMedia("(max-width: 59.99rem)").matches) {
@@ -192,6 +211,11 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       state.selectedSlug = slug;
       state.sha = data.sha;
       state.novel = data.novel;
+      state.initialGroupSlugs = new WeakMap();
+      for (const group of data.novel.descargas || []) {
+        const slugVal = getGroupScanSlug(group);
+        if (slugVal) state.initialGroupSlugs.set(group, slugVal);
+      }
       await refreshCovers(data.novel.id);
       renderSidebar();
       renderEditor();
@@ -695,10 +719,29 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
         const gHeader = document.createElement("div");
         gHeader.className = "formGrid2";
 
+        const r2RenameHint = document.createElement("p");
+        r2RenameHint.className = "textMuted";
+        r2RenameHint.style.fontSize = "var(--textXs)";
+        r2RenameHint.style.margin = "0";
+
+        const updateR2RenameHint = () => {
+          const initialSlug = state.initialGroupSlugs.get(group);
+          const currentSlug = getGroupScanSlug(group);
+          if (initialSlug && currentSlug && initialSlug !== currentSlug && novel.id && novel.id !== "000") {
+            r2RenameHint.textContent = `Al guardar se actualizarán las rutas en R2: ${novel.id}/${initialSlug}/ → ${novel.id}/${currentSlug}/`;
+            r2RenameHint.hidden = false;
+          } else {
+            r2RenameHint.textContent = "";
+            r2RenameHint.hidden = true;
+          }
+        };
+        updateR2RenameHint();
+
         const gName = makeTextField("Nombre del Scan (grupo)", group.grupo, (v) => {
           group.grupo = v;
           gSlug.input.placeholder = slugify(v) || "slug-del-scan";
           volumeUploaders.forEach((u) => u.refreshPath());
+          updateR2RenameHint();
         });
 
         const gSlug = makeTextField(
@@ -707,6 +750,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
           (v) => {
             group.slugGrupo = v;
             volumeUploaders.forEach((u) => u.refreshPath());
+            updateR2RenameHint();
           },
           { mono: true, placeholder: slugify(group.grupo) || "slug-del-scan" },
         );
@@ -743,10 +787,10 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
         });
         gActions.append(addVolBtn, delGroupBtn);
 
-        groupCard.append(gHeader, gActions);
+        groupCard.append(gHeader, r2RenameHint, gActions);
 
         const volumeUploaders = [];
-        const getActiveScanSlug = () => (group.slugGrupo || slugify(group.grupo)).trim();
+        const getActiveScanSlug = () => getGroupScanSlug(group);
 
         (group.volumenes || []).forEach((vol, vIdx) => {
           vol.creditos = vol.creditos || {};
@@ -908,6 +952,10 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
             initialFileName: defaultVolumeCoverName(vol),
             notify,
             onUploaded: async (res) => {
+              if (!state.initialGroupSlugs.has(group)) {
+                const uploadedSlug = getGroupScanSlug(group);
+                if (uploadedSlug) state.initialGroupSlugs.set(group, uploadedSlug);
+              }
               await refreshCovers(novel.id);
               if (!novel.portada) {
                 novel.portada = res.shortPath;
@@ -938,23 +986,60 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       saveBtn.disabled = true;
       saveBtn.textContent = "Guardando…";
       try {
+        const r2Renames = [];
+        for (const group of novel.descargas || []) {
+          const from = state.initialGroupSlugs.get(group);
+          const to = getGroupScanSlug(group);
+          if (from && to && from !== to) {
+            r2Renames.push({ from, to });
+          }
+        }
+        if (r2Renames.length > 0 && novel.portada) {
+          novel.portada = rewriteCoverPath(novel.portada, r2Renames);
+        }
+
+        let r2Moved = 0;
         if (state.isNew) {
           const res = await api.createNovel({
             slug: state.selectedSlug || slugify(novel.title),
             novel,
+            r2Renames,
           });
           state.isNew = false;
           state.selectedSlug = res.slug;
           state.sha = res.sha;
-          notify(`Novela creada (${res.slug}.md)`, "success");
+          r2Moved = res.r2Moved || 0;
+          notify(
+            r2Moved > 0
+              ? `Novela creada (${res.slug}.md) y ${r2Moved} archivo(s) actualizado(s) en R2`
+              : `Novela creada (${res.slug}.md)`,
+            "success",
+          );
         } else {
           const res = await api.updateNovel(state.selectedSlug, {
             sha: state.sha,
             novel,
+            r2Renames,
           });
           state.sha = res.sha;
-          notify(`Cambios guardados en ${state.selectedSlug}.md`, "success");
+          r2Moved = res.r2Moved || 0;
+          notify(
+            r2Moved > 0
+              ? `Cambios guardados en ${state.selectedSlug}.md (${r2Moved} archivo(s) movido(s) en R2)`
+              : `Cambios guardados en ${state.selectedSlug}.md`,
+            "success",
+          );
         }
+
+        state.initialGroupSlugs = new WeakMap();
+        for (const group of novel.descargas || []) {
+          const slugVal = getGroupScanSlug(group);
+          if (slugVal) state.initialGroupSlugs.set(group, slugVal);
+        }
+        if (r2Moved > 0) {
+          await refreshCovers(novel.id);
+        }
+
         await loadCatalog();
         renderEditor();
       } catch (err) {

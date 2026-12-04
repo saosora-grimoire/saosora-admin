@@ -1,6 +1,7 @@
 import { jsonResponse, parseJsonBody, HttpError } from "../../lib/http.js";
 import { getGitHubConfig, getRepoFile, putRepoFile } from "../../lib/github.js";
 import { parseFrontMatter, padNovelId, serializeNovelMarkdown } from "../../lib/markdown.js";
+import { normalizeR2Renames, renameScanSlugsInR2, rewriteCoverPathForRenames } from "../../lib/r2.js";
 
 function normalizeDates(obj) {
   if (obj instanceof Date) return obj.toISOString().slice(0, 10);
@@ -51,12 +52,23 @@ export async function onRequestPut(context) {
     throw new HttpError("Falta el SHA del archivo para evitar sobrescrituras.", 400);
   }
 
-  const novelData = payload.novel || payload;
+  const rawNovel = payload.novel || payload;
+  const r2Renames = normalizeR2Renames(payload.r2Renames);
+  const novelData =
+    r2Renames.length > 0 && rawNovel.portada
+      ? { ...rawNovel, portada: rewriteCoverPathForRenames(rawNovel.portada, r2Renames) }
+      : rawNovel;
+
+  if (r2Renames.length > 0 && padNovelId(novelData.id) !== "000" && !context.env.IMG_BUCKET) {
+    throw new HttpError("Falta el binding R2 IMG_BUCKET en Cloudflare Pages.", 500);
+  }
+
   const markdown = serializeNovelMarkdown(novelData, payload.body || "");
   const filePath = `content/novelas/${slug}.md`;
   const commitMsg = `chore(novelas): actualizar ${slug}`;
 
   const result = await putRepoFile(cfg, filePath, markdown, commitMsg, context.data.user, payload.sha);
+  const r2Result = await renameScanSlugsInR2(context.env.IMG_BUCKET, novelData.id, r2Renames);
 
   return jsonResponse({
     ok: true,
@@ -64,5 +76,6 @@ export async function onRequestPut(context) {
     path: filePath,
     sha: result?.content?.sha || null,
     commitSha: result?.commit?.sha || null,
+    r2Moved: r2Result.moved,
   });
 }
