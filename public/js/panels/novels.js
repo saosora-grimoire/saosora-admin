@@ -88,11 +88,19 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     novel: null,
     r2Covers: [],
     initialGroupSlugs: new WeakMap(),
+    collapsedVolumes: new WeakSet(),
+    mobileView: "list",
   };
 
   root.innerHTML = "";
   const layout = document.createElement("div");
   layout.className = "novelsLayout";
+  layout.dataset.mobileView = state.mobileView;
+
+  function setMobileView(view) {
+    state.mobileView = view;
+    layout.dataset.mobileView = view;
+  }
 
   const sidebar = document.createElement("aside");
   sidebar.className = "card novelsSidebar";
@@ -134,14 +142,29 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       state.novel = createEmptyNovel(state.nextId);
       state.r2Covers = [];
       state.initialGroupSlugs = new WeakMap();
+      setMobileView("editor");
       renderSidebar();
       renderEditor();
       if (window.matchMedia("(max-width: 59.99rem)").matches) {
-        editorContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
     });
 
     top.append(heading, newBtn);
+
+    let continueBtn = null;
+    if (state.novel && state.mobileView === "list") {
+      continueBtn = document.createElement("button");
+      continueBtn.type = "button";
+      continueBtn.className = "btn btnSm mobileOnly mobileContinueBtn";
+      const labelTitle = state.isNew ? "Nueva novela" : state.novel.title || state.selectedSlug;
+      continueBtn.textContent = `Continuar editando: ${labelTitle} →`;
+      continueBtn.addEventListener("click", () => {
+        setMobileView("editor");
+        renderSidebar();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
 
     const searchInput = document.createElement("input");
     searchInput.type = "search";
@@ -187,7 +210,11 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     });
 
     populateList();
-    sidebar.append(top, searchInput, list);
+    if (continueBtn) {
+      sidebar.append(top, continueBtn, searchInput, list);
+    } else {
+      sidebar.append(top, searchInput, list);
+    }
   }
 
   async function refreshCovers(novelId) {
@@ -204,6 +231,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
   }
 
   async function openNovel(slug) {
+    setMobileView("editor");
     editorContainer.innerHTML = '<p class="textSecondary">Cargando ficha de novela…</p>';
     try {
       const data = await api.getNovel(slug);
@@ -220,9 +248,10 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       renderSidebar();
       renderEditor();
       if (window.matchMedia("(max-width: 59.99rem)").matches) {
-        editorContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
     } catch (err) {
+      if (!state.novel) setMobileView("list");
       notify(err.message || "Error al abrir la novela.", "error");
     }
   }
@@ -236,6 +265,20 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     // Header
     const header = document.createElement("div");
     header.className = "editorHeader";
+
+    const backBtn = document.createElement("button");
+    backBtn.type = "button";
+    backBtn.className = "btn btnSm mobileOnly mobileBackBtn";
+    backBtn.textContent = "← Novelas";
+    backBtn.addEventListener("click", () => {
+      setMobileView("list");
+      renderSidebar();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    const titleRow = document.createElement("div");
+    titleRow.className = "editorHeaderTitleRow";
+
     const h2 = document.createElement("h2");
     h2.className = "editorTitle";
     h2.textContent = state.isNew ? "Nueva novela" : novel.title || state.selectedSlug;
@@ -249,7 +292,8 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       slugBadge.textContent = `${state.selectedSlug}.md`;
       headerBadges.appendChild(slugBadge);
     }
-    header.append(h2, headerBadges);
+    titleRow.append(h2, headerBadges);
+    header.append(backBtn, titleRow);
     editorContainer.appendChild(header);
 
     // Basic metadata
@@ -799,8 +843,19 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
 
           const vHead = document.createElement("div");
           vHead.className = "volumeHeader";
+
+          const isCollapsed = state.collapsedVolumes.has(vol);
+          const vToggleBtn = document.createElement("button");
+          vToggleBtn.type = "button";
+          vToggleBtn.className = "volumeToggleBtn";
+          vToggleBtn.setAttribute("aria-expanded", String(!isCollapsed));
+          const vChevron = document.createElement("span");
+          vChevron.className = "volumeChevron";
+          vChevron.textContent = isCollapsed ? "▸" : "▾";
           const vTitle = document.createElement("strong");
           vTitle.textContent = `Volumen ${vol.numero ?? ""}${vol.variante ? ` (${vol.variante})` : ""}`;
+          vToggleBtn.append(vChevron, vTitle);
+
           const delVolBtn = document.createElement("button");
           delVolBtn.type = "button";
           delVolBtn.className = "btn btnSm btnDanger";
@@ -809,7 +864,20 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
             group.volumenes.splice(vIdx, 1);
             renderDownloads();
           });
-          vHead.append(vTitle, delVolBtn);
+          vHead.append(vToggleBtn, delVolBtn);
+
+          const volBody = document.createElement("div");
+          volBody.className = "volumeBody";
+          volBody.hidden = isCollapsed;
+
+          vToggleBtn.addEventListener("click", () => {
+            const nextCollapsed = !state.collapsedVolumes.has(vol);
+            if (nextCollapsed) state.collapsedVolumes.add(vol);
+            else state.collapsedVolumes.delete(vol);
+            volBody.hidden = nextCollapsed;
+            vChevron.textContent = nextCollapsed ? "▸" : "▾";
+            vToggleBtn.setAttribute("aria-expanded", String(!nextCollapsed));
+          });
 
           const rowA = document.createElement("div");
           rowA.className = "formGrid3";
@@ -965,7 +1033,8 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
           });
           volumeUploaders.push(uploader);
 
-          volCard.append(vHead, rowA, rowB, rowC, rowD, uploader.element);
+          volBody.append(rowA, rowB, rowC, rowD, uploader.element);
+          volCard.append(vHead, volBody);
           groupCard.appendChild(volCard);
         });
 

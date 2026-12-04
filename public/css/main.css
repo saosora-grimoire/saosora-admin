@@ -113,7 +113,7 @@
     --space6: 2rem;
 
     --containerMax: 78rem;
-    --gutter: clamp(1rem, 3vw, 2rem);
+    --gutter: clamp(0.75rem, 3vw, 2rem);
     --navHeight: 3.5rem;
     --navOffset: clamp(0.625rem, 1.5vw, 1rem);
     --navClearance: calc(var(--navHeight) + var(--navOffset) * 2 + var(--space4));
@@ -149,6 +149,16 @@
     color: var(--textPrimary);
     background-color: var(--bgCanvas);
     min-height: 100dvh;
+    overflow-x: clip;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
   }
 
   :focus-visible {
@@ -164,8 +174,7 @@
   }
 
   .siteHeader {
-    position: sticky;
-    top: var(--navOffset);
+    position: relative;
     z-index: 100;
     padding-inline: var(--gutter);
     margin-top: var(--navOffset);
@@ -175,15 +184,20 @@
     width: min(100%, var(--containerMax));
     margin-inline: auto;
     min-height: var(--navHeight);
-    padding: var(--space3);
+    padding: var(--space2) var(--space3);
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--space3);
+    gap: var(--space2) var(--space3);
     border-radius: var(--radiusLg);
   }
 
   @media (min-width: 44rem) {
+    .siteHeader {
+      position: sticky;
+      top: var(--navOffset);
+    }
+
     .headerBar {
       padding: var(--space2) var(--space4);
       display: flex;
@@ -432,7 +446,7 @@
     background: var(--bgSurface);
     border: 1px solid var(--borderSubtle);
     border-radius: var(--radiusLg);
-    padding: var(--space4);
+    padding: 0.875rem;
     box-shadow: var(--shadowSm);
   }
 
@@ -487,6 +501,25 @@
     .input,
     .select {
       min-height: 2.75rem;
+    }
+
+    .btnSm {
+      min-height: 2.375rem;
+      min-width: 2.375rem;
+      padding: 0.4rem 0.75rem;
+    }
+
+    .mdToolsLeft .btnSm {
+      min-width: 2.5rem;
+    }
+
+    .toggleRow {
+      min-height: 2.5rem;
+    }
+
+    .toggleRow input[type="checkbox"] {
+      width: 1.2rem;
+      height: 1.2rem;
     }
   }
 
@@ -609,6 +642,25 @@
     flex-wrap: wrap;
   }
 
+  .coverUploaderName {
+    flex: 1 1 8rem;
+    min-width: 0;
+  }
+
+  .coverUploaderRow .btn {
+    flex: 1 1 auto;
+  }
+
+  @media (min-width: 44rem) {
+    .coverUploaderName {
+      flex: 0 1 12rem;
+    }
+
+    .coverUploaderRow .btn {
+      flex: 0 0 auto;
+    }
+  }
+
   .coverUploaderPath {
     font-family: var(--fontMono);
     font-size: var(--textXs);
@@ -626,7 +678,7 @@
     position: fixed;
     left: var(--space3);
     right: var(--space3);
-    bottom: var(--space3);
+    bottom: max(var(--space3), env(safe-area-inset-bottom));
     z-index: 300;
     display: flex;
     flex-direction: column;
@@ -660,6 +712,54 @@
   .toast.isError {
     border-color: var(--colorDangerBorder);
     color: var(--colorDanger);
+  }
+
+  .stickySaveBar {
+    position: sticky;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space3);
+    margin-inline: -0.875rem;
+    margin-bottom: -0.875rem;
+    padding: var(--space3) 0.875rem max(var(--space3), env(safe-area-inset-bottom));
+    border-top: 1px solid var(--borderDefault);
+    background: var(--glassBgStrong);
+    backdrop-filter: blur(var(--glassBlur)) saturate(var(--glassSaturate));
+    -webkit-backdrop-filter: blur(var(--glassBlur)) saturate(var(--glassSaturate));
+    border-bottom-left-radius: var(--radiusLg);
+    border-bottom-right-radius: var(--radiusLg);
+  }
+
+  .stickySaveBar .btnPrimary {
+    width: 100%;
+  }
+
+  @media (min-width: 44rem) {
+    .stickySaveBar {
+      margin-inline: calc(var(--space5) * -1);
+      margin-bottom: calc(var(--space5) * -1);
+      padding: var(--space3) var(--space5) max(var(--space3), env(safe-area-inset-bottom));
+    }
+
+    .stickySaveBar .btnPrimary {
+      width: auto;
+    }
+  }
+
+  @media (min-width: 60rem) {
+    .stickySaveBar {
+      position: static;
+      margin: 0;
+      padding: var(--space4) 0 0;
+      border-top-color: var(--borderSubtle);
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border-radius: 0;
+    }
   }
 }
 

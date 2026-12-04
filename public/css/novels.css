@@ -6,9 +6,23 @@
     align-items: start;
   }
 
+  @media (max-width: 59.99rem) {
+    .novelsLayout[data-mobile-view="list"] .editorCard {
+      display: none;
+    }
+
+    .novelsLayout[data-mobile-view="editor"] .novelsSidebar {
+      display: none;
+    }
+  }
+
   @media (min-width: 60rem) {
     .novelsLayout {
       grid-template-columns: 20rem minmax(0, 1fr);
+    }
+
+    .mobileOnly {
+      display: none;
     }
   }
 
@@ -16,7 +30,24 @@
     display: flex;
     flex-direction: column;
     gap: var(--space3);
-    padding: var(--space4);
+    padding: var(--space3);
+  }
+
+  .mobileContinueBtn {
+    width: 100%;
+    justify-content: space-between;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: var(--colorAccentSoft);
+    border-color: var(--colorAccentBorder);
+    color: var(--colorAccent);
+  }
+
+  @media (min-width: 44rem) {
+    .novelsSidebar {
+      padding: var(--space4);
+    }
   }
 
   @media (min-width: 60rem) {
@@ -38,14 +69,12 @@
     display: flex;
     flex-direction: column;
     gap: 0.3rem;
-    overflow-y: auto;
-    max-height: 13.5rem;
-    padding-right: 0.2rem;
   }
 
   @media (min-width: 60rem) {
     .novelsList {
-      max-height: none;
+      overflow-y: auto;
+      padding-right: 0.2rem;
     }
   }
 
@@ -55,13 +84,21 @@
     border: 1px solid transparent;
     background: transparent;
     border-radius: var(--radiusSm);
-    padding: 0.55rem 0.65rem;
+    padding: 0.7rem 0.75rem;
+    min-height: 2.75rem;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space2);
     transition: background var(--durationFast) var(--easeOut), border-color var(--durationFast) var(--easeOut);
+  }
+
+  @media (min-width: 60rem) {
+    .novelListItem {
+      padding: 0.55rem 0.65rem;
+      min-height: 0;
+    }
   }
 
   .novelListItem:hover {
@@ -104,38 +141,71 @@
 
   .editorHeader {
     display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space2);
+    padding-bottom: var(--space3);
+    border-bottom: 1px solid var(--borderSubtle);
+  }
+
+  .mobileBackBtn {
+    align-self: flex-start;
+  }
+
+  .editorHeaderTitleRow {
+    display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space3);
+    gap: var(--space2) var(--space3);
     flex-wrap: wrap;
-    padding-bottom: var(--space4);
-    border-bottom: 1px solid var(--borderSubtle);
+  }
+
+  @media (min-width: 44rem) {
+    .editorHeader {
+      padding-bottom: var(--space4);
+    }
   }
 
   .editorTitle {
     font-size: var(--textXl);
     font-weight: 700;
+    overflow-wrap: anywhere;
   }
 
   .formGrid2 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    gap: var(--space4);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space3);
   }
 
   .formGrid3 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
     gap: var(--space3);
+  }
+
+  @media (min-width: 44rem) {
+    .formGrid2 {
+      gap: var(--space4);
+    }
   }
 
   .togglesBar {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space4);
-    padding: var(--space3) var(--space4);
+    flex-direction: column;
+    gap: var(--space2);
+    padding: var(--space3);
     border-radius: var(--radiusMd);
     background: var(--bgSubtle);
+  }
+
+  @media (min-width: 44rem) {
+    .togglesBar {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: var(--space4);
+      padding: var(--space3) var(--space4);
+    }
   }
 
   .chipsWrap {
@@ -154,6 +224,14 @@
     font-weight: 500;
     cursor: pointer;
     transition: all var(--durationFast) var(--easeOut);
+  }
+
+  @media (pointer: coarse) {
+    .chipBtn {
+      padding: 0.45rem 0.85rem;
+      font-size: var(--textSm);
+      min-height: 2.25rem;
+    }
   }
 
   .chipBtn:hover {
@@ -291,25 +369,36 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space2);
-    flex-wrap: wrap;
   }
 
-  .stickySaveBar {
-    display: flex;
+  .volumeToggleBtn {
+    display: inline-flex;
     align-items: center;
-    justify-content: flex-end;
+    gap: var(--space2);
+    border: 0;
+    background: transparent;
+    padding: 0.25rem 0;
+    cursor: pointer;
+    text-align: left;
+    min-width: 0;
+    flex: 1;
+    min-height: 2.375rem;
+  }
+
+  .volumeChevron {
+    color: var(--textTertiary);
+    font-size: var(--textSm);
+    width: 1rem;
+    flex-shrink: 0;
+  }
+
+  .volumeBody {
+    display: flex;
+    flex-direction: column;
     gap: var(--space3);
-    padding-top: var(--space4);
-    border-top: 1px solid var(--borderSubtle);
   }
 
-  .stickySaveBar .btnPrimary {
-    width: 100%;
-  }
-
-  @media (min-width: 44rem) {
-    .stickySaveBar .btnPrimary {
-      width: auto;
-    }
+  .volumeBody[hidden] {
+    display: none;
   }
 }

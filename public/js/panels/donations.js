@@ -36,8 +36,7 @@ export async function mountDonationsPanel(root, { notify }) {
     titleWrap.append(h1, sub);
 
     const actions = document.createElement("div");
-    actions.style.display = "flex";
-    actions.style.gap = "var(--space2)";
+    actions.className = "donationsHeaderActions";
 
     const addBtn = document.createElement("button");
     addBtn.type = "button";
@@ -52,29 +51,7 @@ export async function mountDonationsPanel(root, { notify }) {
       render();
     });
 
-    const saveBtn = document.createElement("button");
-    saveBtn.type = "button";
-    saveBtn.className = "btn btnPrimary pressable";
-    saveBtn.textContent = "Guardar en GitHub";
-    saveBtn.addEventListener("click", async () => {
-      saveBtn.disabled = true;
-      saveBtn.textContent = "Guardando…";
-      try {
-        const res = await api.updateDonations({
-          sha: state.sha,
-          historialDonaciones: state.items,
-        });
-        state.sha = res.sha;
-        notify("Historial de donaciones actualizado.", "success");
-      } catch (err) {
-        notify(err.message || "Error al guardar donaciones.", "error");
-      } finally {
-        saveBtn.disabled = false;
-        saveBtn.textContent = "Guardar en GitHub";
-      }
-    });
-
-    actions.append(addBtn, saveBtn);
+    actions.append(addBtn);
     header.append(titleWrap, actions);
     card.appendChild(header);
 
@@ -175,6 +152,32 @@ export async function mountDonationsPanel(root, { notify }) {
     });
 
     card.appendChild(list);
+
+    const saveBar = document.createElement("div");
+    saveBar.className = "stickySaveBar";
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "button";
+    saveBtn.className = "btn btnPrimary pressable";
+    saveBtn.textContent = "Guardar en GitHub";
+    saveBtn.addEventListener("click", async () => {
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Guardando…";
+      try {
+        const res = await api.updateDonations({
+          sha: state.sha,
+          historialDonaciones: state.items,
+        });
+        state.sha = res.sha;
+        notify("Historial de donaciones actualizado.", "success");
+      } catch (err) {
+        notify(err.message || "Error al guardar donaciones.", "error");
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Guardar en GitHub";
+      }
+    });
+    saveBar.appendChild(saveBtn);
+    card.appendChild(saveBar);
   }
 
   await load();

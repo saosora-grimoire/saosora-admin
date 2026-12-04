@@ -19,8 +19,7 @@ export function createCoverUploader({
 
   const nameInput = document.createElement("input");
   nameInput.type = "text";
-  nameInput.className = "input inputMono";
-  nameInput.style.maxWidth = "12rem";
+  nameInput.className = "input inputMono coverUploaderName";
   nameInput.value = initialFileName;
   nameInput.placeholder = "ej. v01, v05.5-ex";
   nameInput.title = "Nombre base del archivo (sin extensión)";
