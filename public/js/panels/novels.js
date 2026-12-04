@@ -11,6 +11,14 @@ function slugify(text) {
     .replace(/^-+|-+$/g, "");
 }
 
+function normalizeSearchText(text) {
+  return String(text || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
 function getGroupScanSlug(group) {
   const raw = String(group?.slugGrupo || "").trim() || slugify(group?.grupo || "");
   return raw.replace(/^\/+|\/+$/g, "").replace(/[^a-zA-Z0-9._-]/g, "");
@@ -581,15 +589,30 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     relChips.className = "chipsWrap";
     novel.relacionadas = Array.isArray(novel.relacionadas) ? novel.relacionadas : [];
 
-    const datalistId = "novelsDatalist";
-    const datalist = document.createElement("datalist");
-    datalist.id = datalistId;
-    for (const n of state.novels) {
-      const opt = document.createElement("option");
-      opt.value = n.id;
-      opt.label = `${n.id} — ${n.title}`;
-      datalist.appendChild(opt);
-    }
+    const relSearchBox = document.createElement("div");
+    relSearchBox.className = "relSearchBox";
+
+    const addRelRow = document.createElement("div");
+    addRelRow.className = "inlineAddRow relSearchRow";
+    const relInput = document.createElement("input");
+    relInput.type = "search";
+    relInput.className = "input";
+    relInput.autocomplete = "off";
+    relInput.placeholder = "Buscar por nombre o ID (ej. 004)…";
+    relInput.setAttribute("aria-label", "Buscar serie relacionada por nombre o ID");
+
+    const addRelBtn = document.createElement("button");
+    addRelBtn.type = "button";
+    addRelBtn.className = "btn btnSm";
+    addRelBtn.textContent = "Añadir";
+    addRelRow.append(relInput, addRelBtn);
+
+    const relResults = document.createElement("div");
+    relResults.className = "relResults";
+    relResults.setAttribute("role", "listbox");
+    relResults.hidden = true;
+
+    let activeRelIndex = -1;
 
     function renderRelChips() {
       relChips.innerHTML = "";
@@ -603,32 +626,194 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
         badge.addEventListener("click", () => {
           novel.relacionadas = novel.relacionadas.filter((id) => id !== relId);
           renderRelChips();
+          if (!relResults.hidden) renderRelResults();
         });
         relChips.appendChild(badge);
       }
     }
-    renderRelChips();
 
-    const addRelRow = document.createElement("div");
-    addRelRow.className = "inlineAddRow";
-    const relInput = document.createElement("input");
-    relInput.type = "text";
-    relInput.className = "input inputMono";
-    relInput.setAttribute("list", datalistId);
-    relInput.placeholder = "ID ej. 004";
-    const addRelBtn = document.createElement("button");
-    addRelBtn.type = "button";
-    addRelBtn.className = "btn btnSm";
-    addRelBtn.textContent = "Añadir ID";
-    addRelBtn.addEventListener("click", () => {
-      const clean = relInput.value.replace(/\D/g, "").padStart(3, "0");
-      if (!clean || clean === "000") return;
-      if (!novel.relacionadas.includes(clean)) novel.relacionadas.push(clean);
+    function addRelatedId(rawId) {
+      const digits = String(rawId || "").replace(/\D/g, "");
+      if (!digits) return false;
+      const clean = digits.padStart(3, "0");
+      if (!clean || clean === "000" || clean === novel.id) return false;
+      if (!novel.relacionadas.includes(clean)) {
+        novel.relacionadas.push(clean);
+      }
       relInput.value = "";
+      activeRelIndex = -1;
+      relResults.hidden = true;
       renderRelChips();
+      return true;
+    }
+
+    function findRelatedMatches(query) {
+      const raw = String(query || "").trim();
+      if (!raw) return [];
+      const norm = normalizeSearchText(raw);
+      const digits = raw.replace(/\D/g, "");
+      const paddedDigits = digits ? digits.padStart(3, "0") : "";
+
+      const matches = state.novels.filter((n) => {
+        if (n.id === novel.id) return false;
+        const titleNorm = normalizeSearchText(n.title);
+        const slugNorm = normalizeSearchText(n.slug);
+        if (norm && (titleNorm.includes(norm) || slugNorm.includes(norm))) return true;
+        if (n.id.includes(raw)) return true;
+        if (digits && (n.id.includes(digits) || n.id === paddedDigits)) return true;
+        return false;
+      });
+
+      matches.sort((a, b) => {
+        const aExactId = digits && (a.id === raw || a.id === paddedDigits) ? 0 : 1;
+        const bExactId = digits && (b.id === raw || b.id === paddedDigits) ? 0 : 1;
+        if (aExactId !== bExactId) return aExactId - bExactId;
+
+        const aStarts = norm && normalizeSearchText(a.title).startsWith(norm) ? 0 : 1;
+        const bStarts = norm && normalizeSearchText(b.title).startsWith(norm) ? 0 : 1;
+        if (aStarts !== bStarts) return aStarts - bStarts;
+
+        return a.title.localeCompare(b.title, "es");
+      });
+
+      return matches.slice(0, 15);
+    }
+
+    function updateActiveResult(items) {
+      items.forEach((btn, idx) => {
+        btn.classList.toggle("isActive", idx === activeRelIndex);
+      });
+      if (activeRelIndex >= 0 && items[activeRelIndex]) {
+        items[activeRelIndex].scrollIntoView({ block: "nearest" });
+      }
+    }
+
+    function renderRelResults() {
+      const raw = relInput.value.trim();
+      if (!raw) {
+        relResults.innerHTML = "";
+        relResults.hidden = true;
+        activeRelIndex = -1;
+        return;
+      }
+
+      const matches = findRelatedMatches(raw);
+      relResults.innerHTML = "";
+      relResults.hidden = false;
+      activeRelIndex = -1;
+
+      if (matches.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "relResultsEmpty";
+        const isNumeric = /^\d+$/.test(raw);
+        if (isNumeric) {
+          const clean = raw.padStart(3, "0");
+          empty.textContent =
+            clean === "000" || clean === novel.id
+              ? "ID no válido para relacionar."
+              : `Sin coincidencias en el catálogo. Pulsa «Añadir» para usar el ID ${clean}.`;
+        } else {
+          empty.textContent = "No se encontraron novelas.";
+        }
+        relResults.appendChild(empty);
+        return;
+      }
+
+      for (const n of matches) {
+        const isAdded = novel.relacionadas.includes(n.id);
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = `relResultItem ${isAdded ? "isAdded" : ""}`;
+        item.setAttribute("role", "option");
+        item.disabled = isAdded;
+
+        const titleSpan = document.createElement("span");
+        titleSpan.className = "novelListTitle";
+        titleSpan.textContent = n.title;
+
+        const metaSpan = document.createElement("span");
+        metaSpan.className = "relResultMeta";
+
+        if (isAdded) {
+          const tagSpan = document.createElement("span");
+          tagSpan.className = "relResultTag";
+          tagSpan.textContent = "Agregada";
+          metaSpan.appendChild(tagSpan);
+        }
+
+        const idSpan = document.createElement("span");
+        idSpan.className = "novelListId";
+        idSpan.textContent = n.id;
+        metaSpan.appendChild(idSpan);
+
+        item.append(titleSpan, metaSpan);
+        item.addEventListener("click", () => {
+          addRelatedId(n.id);
+        });
+        relResults.appendChild(item);
+      }
+    }
+
+    function commitManualOrFirst() {
+      const raw = relInput.value.trim();
+      if (!raw) return;
+
+      const enabledItems = [...relResults.querySelectorAll(".relResultItem:not(:disabled)")];
+      if (activeRelIndex >= 0 && enabledItems[activeRelIndex]) {
+        enabledItems[activeRelIndex].click();
+        return;
+      }
+
+      if (/^\d+$/.test(raw)) {
+        addRelatedId(raw);
+        return;
+      }
+
+      if (enabledItems.length === 1) {
+        enabledItems[0].click();
+      }
+    }
+
+    relInput.addEventListener("input", renderRelResults);
+    relInput.addEventListener("focusin", () => {
+      if (relInput.value.trim()) renderRelResults();
     });
-    addRelRow.append(relInput, addRelBtn, datalist);
-    relGroup.append(relLabel, relChips, addRelRow);
+    relInput.addEventListener("keydown", (e) => {
+      const enabledItems = [...relResults.querySelectorAll(".relResultItem:not(:disabled)")];
+      if (e.key === "ArrowDown") {
+        if (enabledItems.length === 0) return;
+        e.preventDefault();
+        activeRelIndex = (activeRelIndex + 1) % enabledItems.length;
+        updateActiveResult(enabledItems);
+      } else if (e.key === "ArrowUp") {
+        if (enabledItems.length === 0) return;
+        e.preventDefault();
+        activeRelIndex = activeRelIndex <= 0 ? enabledItems.length - 1 : activeRelIndex - 1;
+        updateActiveResult(enabledItems);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        commitManualOrFirst();
+      } else if (e.key === "Escape") {
+        relResults.hidden = true;
+        activeRelIndex = -1;
+      }
+    });
+
+    relSearchBox.addEventListener("focusout", (e) => {
+      if (!relSearchBox.contains(e.relatedTarget)) {
+        relResults.hidden = true;
+        activeRelIndex = -1;
+      }
+    });
+
+    addRelBtn.addEventListener("click", () => {
+      commitManualOrFirst();
+      if (relInput.value.trim()) relInput.focus();
+    });
+
+    renderRelChips();
+    relSearchBox.append(addRelRow, relResults);
+    relGroup.append(relLabel, relChips, relSearchBox);
     editorContainer.appendChild(relGroup);
 
     // Portada principal (selector R2 + ruta manual)
