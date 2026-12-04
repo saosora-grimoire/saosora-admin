@@ -1,4 +1,4 @@
-import { api } from "../api.js";
+import { api } from "../api.js?v=1.3";
 
 export async function mountDonationsPanel(root, { notify }) {
   const state = {

@@ -1,6 +1,6 @@
-import { api } from "../api.js";
-import { createMarkdownField } from "../components/markdownField.js";
-import { createCoverUploader } from "../components/coverUploader.js";
+import { api } from "../api.js?v=1.3";
+import { createMarkdownField } from "../components/markdownField.js?v=1.3";
+import { createCoverUploader } from "../components/coverUploader.js?v=1.3";
 
 function slugify(text) {
   return String(text || "")
@@ -154,7 +154,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       renderSidebar();
       renderEditor();
       if (window.matchMedia("(max-width: 47.99rem)").matches) {
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo(0, 0);
       }
     });
 
@@ -170,7 +170,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       continueBtn.addEventListener("click", () => {
         setMobileView("editor");
         renderSidebar();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo(0, 0);
       });
     }
 
@@ -256,7 +256,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       renderSidebar();
       renderEditor();
       if (window.matchMedia("(max-width: 47.99rem)").matches) {
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo(0, 0);
       }
     } catch (err) {
       if (!state.novel) setMobileView("list");
@@ -284,7 +284,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     backBtn.addEventListener("click", () => {
       setMobileView("list");
       renderSidebar();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo(0, 0);
     });
 
     const mobileSaveBtn = document.createElement("button");

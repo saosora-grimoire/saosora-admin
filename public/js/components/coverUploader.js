@@ -1,4 +1,4 @@
-import { api } from "../api.js";
+import { api } from "../api.js?v=1.3";
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));

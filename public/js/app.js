@@ -1,6 +1,6 @@
-import { api } from "./api.js";
-import { mountNovelsPanel } from "./panels/novels.js";
-import { mountDonationsPanel } from "./panels/donations.js";
+import { api } from "./api.js?v=1.3";
+import { mountNovelsPanel } from "./panels/novels.js?v=1.3";
+import { mountDonationsPanel } from "./panels/donations.js?v=1.3";
 
 /**
  * Registro modular de paneles: para agregar un panel futuro,
