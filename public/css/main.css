@@ -9,6 +9,7 @@
 
   html {
     -webkit-text-size-adjust: 100%;
+    overflow-x: clip;
   }
 
   body {
@@ -182,6 +183,8 @@
 
   .headerBar {
     width: min(100%, var(--containerMax));
+    max-width: 100%;
+    min-width: 0;
     margin-inline: auto;
     min-height: var(--navHeight);
     padding: var(--space2) var(--space3);
@@ -189,7 +192,6 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space2) var(--space3);
-    border-radius: var(--radiusLg);
   }
 
   @media (min-width: 44rem) {
@@ -203,7 +205,6 @@
       display: flex;
       justify-content: space-between;
       gap: var(--space4);
-      border-radius: var(--radiusFull);
     }
   }
 
@@ -252,6 +253,16 @@
     border: 1px solid var(--glassOuterBorder);
     box-shadow: var(--glassHighlight), var(--shadowGlass);
     border-radius: var(--radiusFull);
+  }
+
+  .headerBar.glassPill {
+    border-radius: var(--radiusLg);
+  }
+
+  @media (min-width: 44rem) {
+    .headerBar.glassPill {
+      border-radius: var(--radiusFull);
+    }
   }
 
   .brandBlock {
@@ -305,6 +316,8 @@
   .panelNav {
     grid-column: 1 / -1;
     order: 3;
+    width: 100%;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: var(--space1);
@@ -315,22 +328,27 @@
   }
 
   .panelNavBtn {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
     border: 0;
     background: transparent;
     color: var(--textSecondary);
-    padding: 0.45rem 0.95rem;
+    padding: 0.45rem 0.5rem;
     border-radius: var(--radiusFull);
     font-size: var(--textSm);
     font-weight: 500;
     cursor: pointer;
     text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     transition: background var(--durationFast) var(--easeOut), color var(--durationFast) var(--easeOut);
   }
 
   @media (min-width: 44rem) {
     .panelNav {
       order: 0;
+      width: auto;
       flex: 0 0 auto;
     }
 
@@ -403,6 +421,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--space2);
+    max-width: 100%;
     padding: 0.55rem 1rem;
     border-radius: var(--radiusSm);
     border: 1px solid var(--borderDefault);
@@ -475,6 +494,8 @@
   .select,
   .textarea {
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
     padding: 0.55rem 0.75rem;
     border-radius: var(--radiusSm);
     border: 1px solid var(--borderDefault);
@@ -587,6 +608,8 @@
     border-radius: var(--radiusSm);
     background: var(--bgElevated);
     overflow: hidden;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .mdToolbar {
@@ -634,6 +657,8 @@
     border-radius: var(--radiusSm);
     background: var(--bgSubtle);
     border: 1px dashed var(--borderDefault);
+    min-width: 0;
+    max-width: 100%;
   }
 
   .coverUploaderRow {

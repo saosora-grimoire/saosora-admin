@@ -1,7 +1,7 @@
 @layer components {
   .novelsLayout {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space5);
     align-items: start;
   }
@@ -33,6 +33,8 @@
     flex-direction: column;
     gap: var(--space3);
     padding: var(--space3);
+    min-width: 0;
+    max-width: 100%;
   }
 
   .mobileContinueBtn {
@@ -70,7 +72,7 @@
   .novelsList {
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
+    gap: 0.35rem;
   }
 
   @media (min-width: 48rem) {
@@ -105,7 +107,7 @@
 
   @media (min-width: 48rem) {
     .novelListItem {
-      padding: 0.55rem 0.65rem;
+      padding: 0.65rem 0.75rem;
       min-height: 0;
     }
   }
@@ -140,6 +142,7 @@
     gap: var(--space4);
     scroll-margin-top: var(--navClearance);
     min-width: 0;
+    max-width: 100%;
   }
 
   @media (min-width: 44rem) {
@@ -186,13 +189,13 @@
 
   .formGrid2 {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space3);
   }
 
   .formGrid3 {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space3);
   }
 
@@ -438,6 +441,8 @@
     gap: var(--space3);
     padding-top: var(--space4);
     border-top: 1px solid var(--borderSubtle);
+    min-width: 0;
+    max-width: 100%;
   }
 
   .sectionTitleRow {
@@ -456,6 +461,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--space3);
+    min-width: 0;
+    max-width: 100%;
   }
 
   .volumeCard {
@@ -466,6 +473,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--space3);
+    min-width: 0;
+    max-width: 100%;
   }
 
   @media (min-width: 44rem) {
