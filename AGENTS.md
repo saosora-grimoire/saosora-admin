@@ -2,7 +2,7 @@
 
 Panel de administración ligero para gestionar el contenido de **Saosora Grimoire** (`saosora-grimoire/saosora-grimoire`) y las portadas en Cloudflare R2 (`img`), alojado en **Cloudflare Pages + Pages Functions** y protegido con **Cloudflare Access**.
 
-> **Regla de mantenimiento:** Este documento describe en presente la arquitectura técnica actual, endpoints, automatización y configuración operativa. La parte visual y de tokens CSS pertenece a [DESIGN.md](DESIGN.md).
+> **Regla de mantenimiento:** Este documento es la fuente de verdad técnica y se escribe **siempre en presente**, describiendo únicamente cómo funciona el proyecto hoy. No incluyas historial de cambios, implementaciones pasadas, rutas o tareas futuras, inventarios exhaustivos de clases CSS o símbolos SVG, ni reglas copiadas de `.agents/skills/` (el entorno ya las carga en contexto). Limita este archivo a arquitectura, endpoints, esquemas de datos, JS, procesamiento de imágenes y configuración operativa; la parte visual y de interacción pertenece a [DESIGN.md](DESIGN.md).
 
 ---
 
