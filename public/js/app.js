@@ -1,5 +1,5 @@
 import { api } from "./api.js?v=1.3";
-import { mountNovelsPanel } from "./panels/novels.js?v=1.3";
+import { mountNovelsPanel } from "./panels/novels.js?v=1.4";
 import { mountDonationsPanel } from "./panels/donations.js?v=1.3";
 
 /**
