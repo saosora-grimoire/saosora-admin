@@ -57,4 +57,10 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(payload),
     }),
+  getAbout: () => apiFetch("/api/about"),
+  updateAbout: (payload) =>
+    apiFetch("/api/about", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
 };

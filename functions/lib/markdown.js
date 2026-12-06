@@ -192,14 +192,18 @@ export function normalizeNovelPayload(input) {
   return doc;
 }
 
-export function serializeNovelMarkdown(input, body = "") {
-  const doc = normalizeNovelPayload(input);
-  const dumped = yaml.dump(doc, {
+function dumpYamlFrontMatter(doc) {
+  return yaml.dump(doc, {
     lineWidth: -1,
     noRefs: true,
     quotingType: '"',
     forceQuotes: false,
   });
+}
+
+export function serializeNovelMarkdown(input, body = "") {
+  const doc = normalizeNovelPayload(input);
+  const dumped = dumpYamlFrontMatter(doc);
   const suffix = body && body.trim() ? `\n${body.trim()}\n` : "";
   return `---\n${dumped}---${suffix ? suffix : "\n"}`;
 }
@@ -229,12 +233,26 @@ export function serializeDonationsMarkdown(
     historialDonaciones: cleanedHistory,
   };
 
-  const dumped = yaml.dump(doc, {
-    lineWidth: -1,
-    noRefs: true,
-    quotingType: '"',
-    forceQuotes: false,
-  });
+  const dumped = dumpYamlFrontMatter(doc);
   const suffix = body && body.trim() ? `\n${body.trim()}\n` : "";
   return `---\n${dumped}---${suffix ? suffix : "\n"}`;
+}
+
+export function serializeAboutMarkdown(existingData, payload) {
+  const doc = {
+    ...(existingData && typeof existingData === "object" ? existingData : {}),
+    title: cleanString(payload?.title) || "Sobre mí",
+  };
+  const description = cleanString(payload?.description);
+  if (description) {
+    doc.description = description;
+  } else {
+    delete doc.description;
+  }
+
+  const dumped = dumpYamlFrontMatter(doc);
+  const cleanBody = cleanOptionalMultiline(payload?.body);
+  return cleanBody
+    ? `---\n${dumped}---\n\n${cleanBody}\n`
+    : `---\n${dumped}---\n`;
 }

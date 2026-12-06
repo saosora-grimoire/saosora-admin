@@ -1,5 +1,5 @@
-import { api } from "../api.js?v=1.3";
-import { createMarkdownField } from "../components/markdownField.js?v=1.3";
+import { api } from "../api.js?v=1.4";
+import { createMarkdownField } from "../components/markdownField.js?v=1.6";
 import { createCoverUploader } from "../components/coverUploader.js?v=1.3";
 import {
   createFieldGroup,

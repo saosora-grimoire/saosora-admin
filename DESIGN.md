@@ -11,7 +11,7 @@ Lineamientos visuales, tokens CSS y patrones de interfaz del panel administrativ
 - **Paleta y materiales:** utiliza la paleta accesible de azul (`#0066cc` en claro, `#4da3ff` en oscuro), superficies neutras y materiales **Liquid Glass** (desenfoque controlado `18px`, saturación `180%`, borde exterior sutil y reflejo especular superior).
 - **Claridad operativa:** formularios estructurados, jerarquía tipográfica nítida (`Inter` para UI y `Geist Mono` para IDs, rutas R2, fechas y nombres de archivo) y retroalimentación inmediata mediante toasts y estados de carga explícitos.
 - **Temas claro y oscuro:** soporte completo mediante `light-dark(...)` y `data-theme="light|dark"` persistido en `localStorage` (`themePreference`).
-- **Accesibilidad y adaptación por entrada:** contraste WCAG AA, anillos de foco visibles (`:focus-visible`), `skipLink` al contenido principal, adaptación a `prefers-reduced-motion: reduce` y `prefers-reduced-transparency: reduce`, `touch-action: manipulation` en controles, tamaño base `1rem` en inputs móviles (pasando a `0.875rem` desde `44rem`) y áreas táctiles ampliadas en `@media (pointer: coarse)` (`2.75rem` en botones estándar, `.iconButton`, `.panelNavBtn`, `.input`, `.select` y `.relResultItem`; `2.375rem` en `.btnSm`; `2.5rem` en `.mdToolsLeft .btnSm` y `.toggleRow`; `2.25rem` en `.chipBtn`).
+- **Accesibilidad y adaptación por entrada:** contraste WCAG AA, anillos de foco visibles (`:focus-visible`), `skipLink` al contenido principal, adaptación a `prefers-reduced-motion: reduce` y `prefers-reduced-transparency: reduce`, `touch-action: manipulation` en controles, tamaño base `1rem` en inputs móviles (pasando a `0.875rem` desde `44rem`) y áreas táctiles ampliadas en `@media (pointer: coarse)` (`2.75rem` en botones estándar, `.iconButton`, `.panelNavBtn`, `.input`, `.select` y `.relResultItem`; `2.375rem` en `.btnSm`; `2.5rem` en `.mdToolsLeft .btnSm`, `.mdPreviewBtn` y `.toggleRow`; `2.25rem` en `.chipBtn`).
 
 ---
 
@@ -23,7 +23,7 @@ Orden de cascada declarado en `public/css/main.css`:
 @layer reset, tokens, base, layout, components, utilities;
 ```
 
-Las hojas específicas de cada panel (`public/css/novels.css` y `public/css/donations.css`) consumen los tokens de `:root` y ubican sus estilos dentro de `@layer components`.
+Las hojas específicas de cada panel (`public/css/novels.css`, `public/css/donations.css` y `public/css/about.css`) consumen los tokens de `:root` y ubican sus estilos dentro de `@layer components`.
 
 ---
 
@@ -214,9 +214,13 @@ Familias tipográficas: **Inter Variable** (UI y display, con soporte `latin-ext
 - **Chips interactivos (`.chipsWrap` / `.chipBtn`):** selección múltiple de géneros y etiquetas de series relacionadas.
 - **Buscador de series relacionadas (`.relSearchBox` / `.relResults`):** campo con lista desplegable flotante (`max-height: 15rem`), estados activo/hover e indicador de elemento ya añadido (`.relResultTag` / `.isAdded`).
 - **Selector visual de portadas (`.coverGallery` / `.coverOption`):** cuadrícula adaptable (`minmax(5.75rem, 1fr)` en móvil y `minmax(7.25rem, 1fr)` desde `44rem`) de miniaturas `1 / 1.43` cargadas desde R2 con ruta monoespaciada debajo.
-- **Editor Markdown (`.mdEditor`):** barra de herramientas compacta con ajuste en múltiples líneas (`flex-wrap: wrap`) para **Negrita**, _Cursiva_, **Enlace** (cuando está habilitado) y alternancia a vista previa renderizada (`.mdPreview`).
+- **Editor Markdown (`.mdEditor` / `.mdEditorRich`):** barra de herramientas (`role="toolbar"`) con ajuste en múltiples líneas y grupos separados para formato en línea (**Negrita**, _Cursiva_, ~~Tachado~~, `Código`), encabezados y bloques (`H2`–`H4`, listas, cita), inserción mediante diálogo modal nativo (`.mdDialog`, telón `--bgScrim` y entrada con `@starting-style`) para enlaces e imágenes, bloques de código, tablas, separador y alternancia `aria-pressed` hacia vista previa renderizada (`.mdPreview` / `.mdPreviewRich`), manteniendo los controles de formato navegables en `aria-disabled="true"` durante la vista previa.
 - **Cargador de portada por volumen (`.coverUploader`):** campo editable para renombrar el archivo base (fluido en móvil, `flex: 0 1 12rem` desde `44rem`), ruta destino en tiempo real (`<id>/<scanSlug>/<archivo>.{avif,jpg}`), barra `<progress>`, botón de cancelación y estado de carga (`aria-busy`) en el botón de subida.
 
 ### Panel de Donaciones
 
 - **Cabecera y tarjetas (`.donationsHeader`, `.donationsList`, `.donationRow`):** `.donationsHeaderActions` ocupa el ancho completo en móvil y se vuelve compacto desde `44rem`. Cada `.donationRow` adapta su fila superior (`.donationRowTop`) de `1` columna en móvil a `2` columnas con barra de acciones debajo desde `36rem` (`.btnDanger` alineado a la derecha) y a `3` columnas (`minmax(9rem, 1fr) minmax(9rem, 1fr) auto`) desde `44rem`.
+
+### Panel de Sobre mí
+
+- **Cabecera, metadatos y editor (`.aboutHeader`, `.aboutMetaGrid`, `.aboutForm`):** cabecera con divisor sutil; la fila de metadatos (`Título` y `Descripción`) pasa de `1` columna en móvil a `minmax(12rem, 1fr) minmax(0, 2fr)` desde `44rem`, seguida del editor Markdown enriquecido (`.mdEditorRich`), ayuda de atajos de teclado y barra inferior `.stickySaveBar`.

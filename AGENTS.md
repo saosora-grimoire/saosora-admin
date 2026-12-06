@@ -21,6 +21,7 @@ Panel de administración ligero para gestionar el contenido de **Saosora Grimoir
 │   │   └── r2.js                    # Renombrado de prefijos en R2 y reescritura de rutas de portada
 │   └── api/
 │       ├── me.js                    # Sesión autenticada y configuración pública
+│       ├── about.js                 # GET / PUT de content/sobre-mi/_index.md
 │       ├── donations.js             # GET / PUT de content/donaciones/_index.md
 │       ├── novels/
 │       │   ├── index.js             # GET (catálogo + géneros/demografías) y POST (nueva novela)
@@ -31,13 +32,13 @@ Panel de administración ligero para gestionar el contenido de **Saosora Grimoir
 │           └── status.js            # GET verifica disponibilidad de .avif y .jpg en R2
 ├── public/
 │   ├── index.html                   # Shell principal
-│   ├── css/                         # main.css (tokens + @layer), novels.css, donations.css
+│   ├── css/                         # main.css (tokens + @layer), novels.css, donations.css, about.css
 │   └── js/
 │       ├── theme.js                 # Controlador síncrono dark/light
 │       ├── api.js                   # Cliente fetch para /api/*
 │       ├── app.js                   # Registro modular de paneles (PANEL_REGISTRY)
 │       ├── components/              # formField.js, markdownField.js y coverUploader.js
-│       └── panels/                  # novels.js y donations.js
+│       └── panels/                  # novels.js, donations.js y about.js
 ├── scripts/
 │   └── process-cover.mjs            # Pipeline sharp (sRGB, width 700, .raw() -> AVIF + MozJPEG)
 ├── package.json
@@ -53,17 +54,23 @@ Panel de administración ligero para gestionar el contenido de **Saosora Grimoir
 - Todas las rutas `/api/*` exigen el header `Cf-Access-Jwt-Assertion`, validado contra `https://<CF_ACCESS_TEAM_DOMAIN>/cdn-cgi/access/certs` con `jose` (`audience: CF_ACCESS_AUD`).
 - Opcionalmente `ALLOWED_EMAILS` restringe los correos permitidos.
 - En desarrollo local (`wrangler pages dev`), si no están definidas las variables de Access, `DEV_USER_EMAIL` permite simular la sesión.
-- Cada escritura (`POST /api/novels`, `PUT /api/novels/:slug`, `PUT /api/donations`) realiza un commit directo a la rama `main` de `saosora-grimoire/saosora-grimoire` usando el correo autenticado y el nombre resuelto desde `GITHUB_AUTHORS_MAP`.
+- Cada escritura (`POST /api/novels`, `PUT /api/novels/:slug`, `PUT /api/donations`, `PUT /api/about`) realiza un commit directo a la rama `main` de `saosora-grimoire/saosora-grimoire` usando el correo autenticado y el nombre resuelto desde `GITHUB_AUTHORS_MAP`.
 
 ### B. Paneles Modulares (`public/js/app.js`)
 
-- `PANEL_REGISTRY` define los paneles activos (`novels`, `donations`).
+- `PANEL_REGISTRY` define los paneles activos (`novels`, `donations`, `about`).
 - Para añadir un nuevo panel:
   1. Crear el endpoint en `functions/api/<modulo>.js`.
   2. Crear la vista en `public/js/panels/<modulo>.js` exportando `mount<Modulo>Panel(root, context)`.
   3. Registrar la entrada en `PANEL_REGISTRY` dentro de `public/js/app.js`.
 
-### C. Procesamiento de Portadas (`upload.js` → `process-cover.yml` → `scripts/process-cover.mjs`)
+### C. Editor Markdown (`public/js/components/markdownField.js`)
+
+- Soporta modo `"basic"` (usado en `novels.js` para `sinopsis` y `nota`) y modo `"rich"` (usado en `about.js` para `content/sobre-mi/_index.md`).
+- Incluye barra `role="toolbar"` con `focusgroup="toolbar wrap"` (y respaldo roving `tabindex`), inserción de enlaces (URLs `http(s):`, `mailto:` y rutas internas `/...`) e imágenes mediante `<dialog>` nativo, atajos de teclado (`Ctrl/Cmd + B`, `I`, `K`, `E`, `Shift + X`) e historial unificado de hasta `120` pasos (`Ctrl/Cmd + Z`, `Ctrl/Cmd + Y` / `Ctrl/Cmd + Shift + Z` y `beforeinput` `historyUndo`/`historyRedo`) preservando la selección y la posición de scroll.
+- La vista previa renderiza los bloques y elementos en línea mediante creación segura de nodos DOM (sin `innerHTML`).
+
+### D. Procesamiento de Portadas (`upload.js` → `process-cover.yml` → `scripts/process-cover.mjs`)
 
 1. `POST /api/covers/upload` guarda el archivo recibido temporalmente en R2 bajo `_tmp/<uuid>` mediante el binding `IMG_BUCKET` y ejecuta `workflow_dispatch` sobre `process-cover.yml`.
 2. GitHub Actions ejecuta `node scripts/process-cover.mjs`, que:

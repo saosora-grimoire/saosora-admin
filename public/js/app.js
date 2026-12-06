@@ -1,6 +1,7 @@
-import { api } from "./api.js?v=1.3";
-import { mountNovelsPanel } from "./panels/novels.js?v=1.6";
+import { api } from "./api.js?v=1.4";
+import { mountNovelsPanel } from "./panels/novels.js?v=1.9";
 import { mountDonationsPanel } from "./panels/donations.js?v=1.3";
+import { mountAboutPanel } from "./panels/about.js?v=1.2";
 
 /**
  * Registro modular de paneles: para agregar un panel futuro,
@@ -16,6 +17,11 @@ const PANEL_REGISTRY = [
     id: "donations",
     label: "Donaciones",
     mount: mountDonationsPanel,
+  },
+  {
+    id: "about",
+    label: "Sobre mí",
+    mount: mountAboutPanel,
   },
 ];
 

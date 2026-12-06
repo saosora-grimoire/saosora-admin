@@ -1,0 +1,61 @@
+@layer components {
+  .aboutHeader {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space1);
+    margin-bottom: var(--space4);
+    padding-bottom: var(--space3);
+    border-bottom: 1px solid var(--borderSubtle);
+  }
+
+  .aboutTitle {
+    font-size: var(--textXl);
+    line-height: var(--leadingSnug);
+    letter-spacing: var(--trackingHeading);
+  }
+
+  .aboutSubtitle {
+    font-size: var(--textSm);
+  }
+
+  .aboutForm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space4);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .aboutMetaGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space3);
+    align-items: start;
+  }
+
+  @media (min-width: 44rem) {
+    .aboutHeader {
+      margin-bottom: var(--space5);
+      padding-bottom: var(--space4);
+    }
+
+    .aboutForm {
+      gap: var(--space5);
+    }
+
+    .aboutMetaGrid {
+      grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr);
+      gap: var(--space4);
+    }
+  }
+
+  .aboutDescTextarea {
+    min-height: 3.5rem;
+  }
+
+  .aboutShortcutHint {
+    font-size: var(--textXs);
+    line-height: var(--leadingNormal);
+    margin-top: var(--space1);
+  }
+}
