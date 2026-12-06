@@ -6,7 +6,10 @@ const FRONT_MATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 export function parseFrontMatter(rawText) {
   const match = String(rawText || "").match(FRONT_MATTER_RE);
   if (!match) {
-    throw new HttpError("El archivo Markdown no tiene un bloque YAML válido.", 422);
+    throw new HttpError(
+      "El archivo Markdown no tiene un bloque YAML válido.",
+      422,
+    );
   }
   const data = yaml.load(match[1]) || {};
   return {
@@ -39,7 +42,11 @@ function normalizeVolume(vol) {
   const variante = cleanString(vol.variante);
   if (variante) out.variante = variante;
 
-  if (vol.orden !== undefined && vol.orden !== null && String(vol.orden).trim() !== "") {
+  if (
+    vol.orden !== undefined &&
+    vol.orden !== null &&
+    String(vol.orden).trim() !== ""
+  ) {
     const ord = Number(vol.orden);
     if (Number.isFinite(ord)) out.orden = ord;
   }
@@ -47,10 +54,14 @@ function normalizeVolume(vol) {
   const sufijoPortada = cleanString(vol.sufijoPortada);
   if (sufijoPortada) out.sufijoPortada = sufijoPortada;
 
-  const archivoPortada = cleanString(vol.archivoPortada).replace(/\.(avif|jpg|jpeg)$/i, "");
+  const archivoPortada = cleanString(vol.archivoPortada).replace(
+    /\.(avif|jpg|jpeg)$/i,
+    "",
+  );
   if (archivoPortada) out.archivoPortada = archivoPortada;
 
-  out.estado = cleanString(vol.estado) === "no publicado" ? "no publicado" : "publicado";
+  out.estado =
+    cleanString(vol.estado) === "no publicado" ? "no publicado" : "publicado";
 
   const fecha = cleanString(vol.fechaActualizacion);
   if (fecha) out.fechaActualizacion = fecha;
@@ -81,7 +92,8 @@ export function normalizeNovelPayload(input) {
   const doc = {};
 
   doc.title = cleanString(input.title);
-  if (!doc.title) throw new HttpError("El título de la novela es obligatorio.", 400);
+  if (!doc.title)
+    throw new HttpError("El título de la novela es obligatorio.", 400);
 
   doc.description = cleanString(input.description);
   if (input.draft === true) doc.draft = true;
@@ -113,7 +125,13 @@ export function normalizeNovelPayload(input) {
   }
 
   const relacionadas = Array.isArray(input.relacionadas)
-    ? [...new Set(input.relacionadas.map((r) => padNovelId(r)).filter((r) => r !== "000"))]
+    ? [
+        ...new Set(
+          input.relacionadas
+            .map((r) => padNovelId(r))
+            .filter((r) => r !== "000"),
+        ),
+      ]
     : [];
   if (relacionadas.length > 0) {
     doc.relacionadas = relacionadas;
@@ -131,9 +149,14 @@ export function normalizeNovelPayload(input) {
     ? input.descargas
         .map((group) => {
           const g = { grupo: cleanString(group.grupo) };
-          const slugGrupo = cleanString(group.slugGrupo).replace(/^\/+|\/+$/g, "");
+          const slugGrupo = cleanString(group.slugGrupo).replace(
+            /^\/+|\/+$/g,
+            "",
+          );
           if (slugGrupo) g.slugGrupo = slugGrupo;
-          g.volumenes = Array.isArray(group.volumenes) ? group.volumenes.map(normalizeVolume) : [];
+          g.volumenes = Array.isArray(group.volumenes)
+            ? group.volumenes.map(normalizeVolume)
+            : [];
           return g;
         })
         .filter((g) => g.grupo || g.volumenes.length > 0)
@@ -158,8 +181,14 @@ export function serializeNovelMarkdown(input, body = "") {
   return `---\n${dumped}---${suffix ? suffix : "\n"}`;
 }
 
-export function serializeDonationsMarkdown(existingData, historialDonaciones, body = "") {
-  const cleanedHistory = (Array.isArray(historialDonaciones) ? historialDonaciones : []).map((item) => {
+export function serializeDonationsMarkdown(
+  existingData,
+  historialDonaciones,
+  body = "",
+) {
+  const cleanedHistory = (
+    Array.isArray(historialDonaciones) ? historialDonaciones : []
+  ).map((item) => {
     const entry = {
       monto: cleanString(item.monto),
       fecha: cleanString(item.fecha),

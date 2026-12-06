@@ -1,4 +1,9 @@
-import { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import {
+  S3Client,
+  GetObjectCommand,
+  PutObjectCommand,
+  DeleteObjectCommand,
+} from "@aws-sdk/client-s3";
 import sharp from "sharp";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -83,11 +88,14 @@ async function runCli() {
     const outDir = args[localIdx + 2] || ".";
     if (!inputPath) throw new Error("Uso: --local-test <inputPath> [outDir]");
     const inputBuffer = await fs.readFile(inputPath);
-    const { avifBuffer, jpgBuffer, width, height } = await processCoverBuffer(inputBuffer);
+    const { avifBuffer, jpgBuffer, width, height } =
+      await processCoverBuffer(inputBuffer);
     await fs.mkdir(outDir, { recursive: true });
     await fs.writeFile(path.join(outDir, "test-cover.avif"), avifBuffer);
     await fs.writeFile(path.join(outDir, "test-cover.jpg"), jpgBuffer);
-    console.log(`OK ${width}x${height} | avif=${avifBuffer.length}B | jpg=${jpgBuffer.length}B`);
+    console.log(
+      `OK ${width}x${height} | avif=${avifBuffer.length}B | jpg=${jpgBuffer.length}B`,
+    );
     return;
   }
 
@@ -103,18 +111,27 @@ async function runCli() {
   } = process.env;
 
   if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY) {
-    throw new Error("Faltan credenciales R2_ACCOUNT_ID, R2_ACCESS_KEY_ID o R2_SECRET_ACCESS_KEY.");
+    throw new Error(
+      "Faltan credenciales R2_ACCOUNT_ID, R2_ACCESS_KEY_ID o R2_SECRET_ACCESS_KEY.",
+    );
   }
   if (!TMP_KEY || !NOVEL_ID || !SCAN_SLUG || !FILE_NAME) {
-    throw new Error("Faltan variables de entrada: TMP_KEY, NOVEL_ID, SCAN_SLUG o FILE_NAME.");
+    throw new Error(
+      "Faltan variables de entrada: TMP_KEY, NOVEL_ID, SCAN_SLUG o FILE_NAME.",
+    );
   }
 
   const novelId = sanitizeSegment(NOVEL_ID, /[^0-9]/g).padStart(3, "0");
   const scanSlug = sanitizeSegment(SCAN_SLUG, /[^a-zA-Z0-9._-]/g);
-  const fileName = sanitizeSegment(FILE_NAME.replace(/\.(avif|jpg|jpeg|png|webp)$/i, ""), /[^a-zA-Z0-9._-]/g);
+  const fileName = sanitizeSegment(
+    FILE_NAME.replace(/\.(avif|jpg|jpeg|png|webp)$/i, ""),
+    /[^a-zA-Z0-9._-]/g,
+  );
 
   if (!novelId || !scanSlug || !fileName) {
-    throw new Error(`Ruta destino inválida: ${novelId}/${scanSlug}/${fileName}`);
+    throw new Error(
+      `Ruta destino inválida: ${novelId}/${scanSlug}/${fileName}`,
+    );
   }
 
   const baseKey = `${novelId}/${scanSlug}/${fileName}`;
@@ -129,12 +146,19 @@ async function runCli() {
 
   try {
     console.log(`Descargando temporal: ${TMP_KEY}`);
-    const obj = await s3.send(new GetObjectCommand({ Bucket: R2_BUCKET_NAME, Key: TMP_KEY }));
+    const obj = await s3.send(
+      new GetObjectCommand({ Bucket: R2_BUCKET_NAME, Key: TMP_KEY }),
+    );
     const inputBuffer = await streamToBuffer(obj.Body);
 
-    console.log(`Procesando portada (${inputBuffer.length} bytes) -> ${baseKey}.{avif,jpg}`);
-    const { avifBuffer, jpgBuffer, width, height } = await processCoverBuffer(inputBuffer);
-    console.log(`Procesado ${width}x${height} | AVIF: ${avifBuffer.length} B | JPG: ${jpgBuffer.length} B`);
+    console.log(
+      `Procesando portada (${inputBuffer.length} bytes) -> ${baseKey}.{avif,jpg}`,
+    );
+    const { avifBuffer, jpgBuffer, width, height } =
+      await processCoverBuffer(inputBuffer);
+    console.log(
+      `Procesado ${width}x${height} | AVIF: ${avifBuffer.length} B | JPG: ${jpgBuffer.length} B`,
+    );
 
     await Promise.all([
       s3.send(
@@ -160,16 +184,22 @@ async function runCli() {
     console.log(`Subida completada en R2: ${baseKey}.avif y ${baseKey}.jpg`);
   } finally {
     try {
-      await s3.send(new DeleteObjectCommand({ Bucket: R2_BUCKET_NAME, Key: TMP_KEY }));
+      await s3.send(
+        new DeleteObjectCommand({ Bucket: R2_BUCKET_NAME, Key: TMP_KEY }),
+      );
       console.log(`Temporal eliminado: ${TMP_KEY}`);
     } catch (cleanupErr) {
-      console.warn(`No se pudo eliminar temporal ${TMP_KEY}:`, cleanupErr.message);
+      console.warn(
+        `No se pudo eliminar temporal ${TMP_KEY}:`,
+        cleanupErr.message,
+      );
     }
   }
 }
 
 const isMainModule =
-  Boolean(process.argv[1]) && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+  Boolean(process.argv[1]) &&
+  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 
 if (isMainModule) {
   runCli().catch((err) => {

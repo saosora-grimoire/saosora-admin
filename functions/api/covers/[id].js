@@ -4,7 +4,10 @@ import { padNovelId } from "../../lib/markdown.js";
 export async function onRequestGet(context) {
   const { env, params } = context;
   if (!env.IMG_BUCKET) {
-    throw new HttpError("Falta el binding R2 IMG_BUCKET en Cloudflare Pages.", 500);
+    throw new HttpError(
+      "Falta el binding R2 IMG_BUCKET en Cloudflare Pages.",
+      500,
+    );
   }
 
   const novelId = padNovelId(params.id);
@@ -12,7 +15,9 @@ export async function onRequestGet(context) {
     return jsonResponse({ coversBaseURL: "", items: [] });
   }
 
-  const coversBaseURL = (env.COVERS_BASE_URL || "https://img.saosoragrimoire.com").replace(/\/+$/, "");
+  const coversBaseURL = (
+    env.COVERS_BASE_URL || "https://img.saosoragrimoire.com"
+  ).replace(/\/+$/, "");
   const prefix = `${novelId}/`;
   const map = new Map();
 
@@ -43,7 +48,9 @@ export async function onRequestGet(context) {
     cursor = listed.cursor;
   }
 
-  const items = [...map.values()].sort((a, b) => a.path.localeCompare(b.path, "es", { numeric: true }));
+  const items = [...map.values()].sort((a, b) =>
+    a.path.localeCompare(b.path, "es", { numeric: true }),
+  );
 
   return jsonResponse({
     novelId,

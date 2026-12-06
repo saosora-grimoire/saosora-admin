@@ -1,7 +1,19 @@
 import { jsonResponse, parseJsonBody, HttpError } from "../../lib/http.js";
-import { getGitHubConfig, fetchAllNovelsViaGraphQL, putRepoFile } from "../../lib/github.js";
-import { parseFrontMatter, padNovelId, serializeNovelMarkdown } from "../../lib/markdown.js";
-import { normalizeR2Renames, renameScanSlugsInR2, rewriteCoverPathForRenames } from "../../lib/r2.js";
+import {
+  getGitHubConfig,
+  fetchAllNovelsViaGraphQL,
+  putRepoFile,
+} from "../../lib/github.js";
+import {
+  parseFrontMatter,
+  padNovelId,
+  serializeNovelMarkdown,
+} from "../../lib/markdown.js";
+import {
+  normalizeR2Renames,
+  renameScanSlugsInR2,
+  rewriteCoverPathForRenames,
+} from "../../lib/r2.js";
 
 const DEFAULT_DEMOGRAFIAS = [
   "Shounen (Juvenil, Chicos)",
@@ -80,13 +92,17 @@ export async function onRequestGet(context) {
     }
   }
 
-  novels.sort((a, b) => a.title.localeCompare(b.title, "es", { sensitivity: "base" }));
+  novels.sort((a, b) =>
+    a.title.localeCompare(b.title, "es", { sensitivity: "base" }),
+  );
 
   return jsonResponse({
     novels,
     nextId: String(maxIdNum + 1).padStart(3, "0"),
     demografias: [...demoSet],
-    generos: [...genreSet].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" })),
+    generos: [...genreSet].sort((a, b) =>
+      a.localeCompare(b, "es", { sensitivity: "base" }),
+    ),
   });
 }
 
@@ -104,19 +120,39 @@ export async function onRequestPost(context) {
   const r2Renames = normalizeR2Renames(body.r2Renames);
   const novelData =
     r2Renames.length > 0 && rawNovel.portada
-      ? { ...rawNovel, portada: rewriteCoverPathForRenames(rawNovel.portada, r2Renames) }
+      ? {
+          ...rawNovel,
+          portada: rewriteCoverPathForRenames(rawNovel.portada, r2Renames),
+        }
       : rawNovel;
 
-  if (r2Renames.length > 0 && padNovelId(novelData.id) !== "000" && !context.env.IMG_BUCKET) {
-    throw new HttpError("Falta el binding R2 IMG_BUCKET en Cloudflare Pages.", 500);
+  if (
+    r2Renames.length > 0 &&
+    padNovelId(novelData.id) !== "000" &&
+    !context.env.IMG_BUCKET
+  ) {
+    throw new HttpError(
+      "Falta el binding R2 IMG_BUCKET en Cloudflare Pages.",
+      500,
+    );
   }
 
   const markdown = serializeNovelMarkdown(novelData);
   const filePath = `content/novelas/${slug}.md`;
   const commitMsg = `feat(novelas): crear ${slug}`;
 
-  const result = await putRepoFile(cfg, filePath, markdown, commitMsg, context.data.user);
-  const r2Result = await renameScanSlugsInR2(context.env.IMG_BUCKET, novelData.id, r2Renames);
+  const result = await putRepoFile(
+    cfg,
+    filePath,
+    markdown,
+    commitMsg,
+    context.data.user,
+  );
+  const r2Result = await renameScanSlugsInR2(
+    context.env.IMG_BUCKET,
+    novelData.id,
+    r2Renames,
+  );
 
   return jsonResponse(
     {

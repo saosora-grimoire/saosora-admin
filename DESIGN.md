@@ -11,7 +11,7 @@ Lineamientos visuales, tokens CSS y patrones de interfaz del panel administrativ
 - **Paleta y materiales:** utiliza la paleta accesible de azul (`#0066cc` en claro, `#4da3ff` en oscuro), superficies neutras y materiales **Liquid Glass** (desenfoque controlado `18px`, saturación `180%`, borde exterior sutil y reflejo especular superior).
 - **Claridad operativa:** formularios estructurados, jerarquía tipográfica nítida (`Inter` para UI y `Geist Mono` para IDs, rutas R2, fechas y nombres de archivo) y retroalimentación inmediata mediante toasts y estados de carga explícitos.
 - **Temas claro y oscuro:** soporte completo mediante `light-dark(...)` y `data-theme="light|dark"` persistido en `localStorage` (`themePreference`).
-- **Accesibilidad y adaptación por entrada:** contraste WCAG AA, anillos de foco visibles (`:focus-visible`), `skipLink` al contenido principal, adaptación a `prefers-reduced-transparency: reduce`, `touch-action: manipulation` en controles, tamaño base `1rem` en inputs móviles (pasando a `0.875rem` desde `44rem`) y áreas táctiles ampliadas en `@media (pointer: coarse)` (`2.75rem` en botones estándar, `.iconButton`, `.panelNavBtn`, `.input`, `.select` y `.relResultItem`; `2.375rem` en `.btnSm`; `2.5rem` en `.mdToolsLeft .btnSm` y `.toggleRow`; `2.25rem` en `.chipBtn`).
+- **Accesibilidad y adaptación por entrada:** contraste WCAG AA, anillos de foco visibles (`:focus-visible`), `skipLink` al contenido principal, adaptación a `prefers-reduced-motion: reduce` y `prefers-reduced-transparency: reduce`, `touch-action: manipulation` en controles, tamaño base `1rem` en inputs móviles (pasando a `0.875rem` desde `44rem`) y áreas táctiles ampliadas en `@media (pointer: coarse)` (`2.75rem` en botones estándar, `.iconButton`, `.panelNavBtn`, `.input`, `.select` y `.relResultItem`; `2.375rem` en `.btnSm`; `2.5rem` en `.mdToolsLeft .btnSm` y `.toggleRow`; `2.25rem` en `.chipBtn`).
 
 ---
 
@@ -44,19 +44,19 @@ Todas las variables siguen `camelCase`. Los tokens adaptativos emplean `light-da
 
 ### B. Colores semánticos de estado y Patreon
 
-| Variable                | Claro                   | Oscuro                    | Uso                                                  |
-| ----------------------- | ----------------------- | ------------------------- | ---------------------------------------------------- |
-| `--colorSuccess`        | `#15803d`               | `#4ade80`                 | Estados completados o disponibles                    |
-| `--colorSuccessSoft`    | `rgb(21 128 61 / 0.11)` | `rgb(74 222 128 / 0.16)`  | Fondo de badges de estado completado                 |
-| `--colorSuccessBorder`  | `rgb(21 128 61 / 0.32)` | `rgb(74 222 128 / 0.38)`  | Borde de badges de estado completado                 |
-| `--colorWarning`        | `#b45309`               | `#fbbf24`                 | Avisos, notas editoriales y elementos no publicados  |
-| `--colorDanger`         | `#b91c1c`               | `#f87171`                 | Errores, advertencias críticas y texto `+18`         |
-| `--colorDangerSoft`     | `rgb(185 28 28 / 0.11)` | `rgb(248 113 113 / 0.16)` | Fondo de badges `+18` y estados de error             |
-| `--colorDangerBorder`   | `rgb(185 28 28 / 0.32)` | `rgb(248 113 113 / 0.38)` | Borde de badges `+18` y estados de error             |
-| `--colorPatreon`        | `#c6202f`               | `#ff7a85`                 | Texto e icono en badges y notas de Patreon           |
-| `--colorPatreonSoft`    | `rgb(255 66 77 / 0.11)` | `rgb(255 92 102 / 0.16)`  | Fondo de badge, nota y botón de Patreon              |
-| `--colorPatreonHoverBg` | `rgb(255 66 77 / 0.17)` | `rgb(255 92 102 / 0.24)`  | Hover del botón de Patreon                           |
-| `--colorPatreonBorder`  | `rgb(198 32 47 / 0.32)` | `rgb(255 122 133 / 0.38)` | Borde de elementos de Patreon                        |
+| Variable                | Claro                   | Oscuro                    | Uso                                                 |
+| ----------------------- | ----------------------- | ------------------------- | --------------------------------------------------- |
+| `--colorSuccess`        | `#15803d`               | `#4ade80`                 | Estados completados o disponibles                   |
+| `--colorSuccessSoft`    | `rgb(21 128 61 / 0.11)` | `rgb(74 222 128 / 0.16)`  | Fondo de badges de estado completado                |
+| `--colorSuccessBorder`  | `rgb(21 128 61 / 0.32)` | `rgb(74 222 128 / 0.38)`  | Borde de badges de estado completado                |
+| `--colorWarning`        | `#b45309`               | `#fbbf24`                 | Avisos, notas editoriales y elementos no publicados |
+| `--colorDanger`         | `#b91c1c`               | `#f87171`                 | Errores, advertencias críticas y texto `+18`        |
+| `--colorDangerSoft`     | `rgb(185 28 28 / 0.11)` | `rgb(248 113 113 / 0.16)` | Fondo de badges `+18` y estados de error            |
+| `--colorDangerBorder`   | `rgb(185 28 28 / 0.32)` | `rgb(248 113 113 / 0.38)` | Borde de badges `+18` y estados de error            |
+| `--colorPatreon`        | `#c6202f`               | `#ff7a85`                 | Texto e icono en badges y notas de Patreon          |
+| `--colorPatreonSoft`    | `rgb(255 66 77 / 0.11)` | `rgb(255 92 102 / 0.16)`  | Fondo de badge, nota y botón de Patreon             |
+| `--colorPatreonHoverBg` | `rgb(255 66 77 / 0.17)` | `rgb(255 92 102 / 0.24)`  | Hover del botón de Patreon                          |
+| `--colorPatreonBorder`  | `rgb(198 32 47 / 0.32)` | `rgb(255 122 133 / 0.38)` | Borde de elementos de Patreon                       |
 
 ### C. Superficies, fondos y bordes
 
@@ -112,38 +112,38 @@ Todas las variables siguen `camelCase`. Los tokens adaptativos emplean `light-da
 
 Familias tipográficas: **Inter Variable** (UI y display, con soporte `latin-ext` para tildes y macrones) y **Geist Mono Variable** (IDs, rutas R2, fechas, nombres de archivo y contadores).
 
-| Variable            | Valor                                     | Uso                                         |
-| ------------------- | ----------------------------------------- | ------------------------------------------- |
-| `--fontSans`        | `"Inter", system-ui, sans-serif`          | Cuerpo de texto e interfaz                  |
-| `--fontDisplay`     | `"Inter", system-ui, sans-serif`          | Encabezados (`h1`–`h4`)                     |
-| `--fontMono`        | `"Geist Mono", ui-monospace, monospace`   | Código, IDs, rutas, fechas y metadatos      |
-| `--textXs`          | `0.75rem`                                 | Etiquetas uppercase, badges pequeños        |
-| `--textSm`          | `0.875rem`                                | Navegación, descripciones compactas         |
-| `--textBase`        | `1rem`                                    | Texto base de lectura                       |
-| `--textLg`          | `1.125rem`                                | Entradillas o destacados                    |
-| `--textXl`          | `clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem)` | Títulos de tarjeta / `h3`                   |
-| `--text2xl`         | `clamp(1.5rem, 1.3rem + 1vw, 2.125rem)`   | Títulos de sección / `h2`                   |
-| `--text3xl`         | `clamp(2rem, 1.6rem + 1.8vw, 3rem)`       | Título principal / `h1`                     |
-| `--leadingTight`    | `1.12`                                    | Encabezados grandes                         |
-| `--leadingSnug`     | `1.3`                                     | Subtítulos y tarjetas                       |
-| `--leadingNormal`   | `1.55`                                    | Cuerpo general                              |
-| `--leadingRelaxed`  | `1.7`                                     | Lectura prolongada                          |
-| `--trackingDisplay` | `-0.025em`                                | Títulos display (`--text3xl`)               |
-| `--trackingHeading` | `-0.015em`                                | Encabezados generales                       |
-| `--trackingBody`    | `0em`                                     | Texto corrido                               |
-| `--trackingUi`      | `0.005em`                                 | Botones y enlaces UI                        |
-| `--trackingLabel`   | `0.04em`                                  | Etiquetas pequeñas en mayúsculas            |
+| Variable            | Valor                                     | Uso                                    |
+| ------------------- | ----------------------------------------- | -------------------------------------- |
+| `--fontSans`        | `"Inter", system-ui, sans-serif`          | Cuerpo de texto e interfaz             |
+| `--fontDisplay`     | `"Inter", system-ui, sans-serif`          | Encabezados (`h1`–`h4`)                |
+| `--fontMono`        | `"Geist Mono", ui-monospace, monospace`   | Código, IDs, rutas, fechas y metadatos |
+| `--textXs`          | `0.75rem`                                 | Etiquetas uppercase, badges pequeños   |
+| `--textSm`          | `0.875rem`                                | Navegación, descripciones compactas    |
+| `--textBase`        | `1rem`                                    | Texto base de lectura                  |
+| `--textLg`          | `1.125rem`                                | Entradillas o destacados               |
+| `--textXl`          | `clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem)` | Títulos de tarjeta / `h3`              |
+| `--text2xl`         | `clamp(1.5rem, 1.3rem + 1vw, 2.125rem)`   | Títulos de sección / `h2`              |
+| `--text3xl`         | `clamp(2rem, 1.6rem + 1.8vw, 3rem)`       | Título principal / `h1`                |
+| `--leadingTight`    | `1.12`                                    | Encabezados grandes                    |
+| `--leadingSnug`     | `1.3`                                     | Subtítulos y tarjetas                  |
+| `--leadingNormal`   | `1.55`                                    | Cuerpo general                         |
+| `--leadingRelaxed`  | `1.7`                                     | Lectura prolongada                     |
+| `--trackingDisplay` | `-0.025em`                                | Títulos display (`--text3xl`)          |
+| `--trackingHeading` | `-0.015em`                                | Encabezados generales                  |
+| `--trackingBody`    | `0em`                                     | Texto corrido                          |
+| `--trackingUi`      | `0.005em`                                 | Botones y enlaces UI                   |
+| `--trackingLabel`   | `0.04em`                                  | Etiquetas pequeñas en mayúsculas       |
 
 ### H. Radios
 
-| Variable       | Valor      | Uso                                         |
-| -------------- | ---------- | ------------------------------------------- |
-| `--radiusXs`   | `0.375rem` | Enlaces de texto, badges pequeños           |
-| `--radiusSm`   | `0.625rem` | Elementos compactos                         |
-| `--radiusMd`   | `0.875rem` | Botones de lista, miniaturas y portadas     |
-| `--radiusLg`   | `1.25rem`  | Tarjetas y bloques principales              |
-| `--radiusXl`   | `1.75rem`  | Paneles flotantes amplios                   |
-| `--radiusFull` | `9999px`   | Cápsulas, barra superior, botones circulares|
+| Variable       | Valor      | Uso                                          |
+| -------------- | ---------- | -------------------------------------------- |
+| `--radiusXs`   | `0.375rem` | Enlaces de texto, badges pequeños            |
+| `--radiusSm`   | `0.625rem` | Elementos compactos                          |
+| `--radiusMd`   | `0.875rem` | Botones de lista, miniaturas y portadas      |
+| `--radiusLg`   | `1.25rem`  | Tarjetas y bloques principales               |
+| `--radiusXl`   | `1.75rem`  | Paneles flotantes amplios                    |
+| `--radiusFull` | `9999px`   | Cápsulas, barra superior, botones circulares |
 
 ### I. Espaciados
 
@@ -173,6 +173,7 @@ Familias tipográficas: **Inter Variable** (UI y display, con soporte `latin-ext
 | `--zFloating`       | `90`                                                            | Elementos flotantes                              |
 | `--zHeader`         | `100`                                                           | Barra superior flotante fija                     |
 | `--zPopover`        | `200`                                                           | Capas emergentes y skip link                     |
+| `--zToast`          | `300`                                                           | Región fija de avisos (`.toastRegion`)           |
 
 ### K. Movimiento y curvas
 
@@ -213,8 +214,8 @@ Familias tipográficas: **Inter Variable** (UI y display, con soporte `latin-ext
 - **Chips interactivos (`.chipsWrap` / `.chipBtn`):** selección múltiple de géneros y etiquetas de series relacionadas.
 - **Buscador de series relacionadas (`.relSearchBox` / `.relResults`):** campo con lista desplegable flotante (`max-height: 15rem`), estados activo/hover e indicador de elemento ya añadido (`.relResultTag` / `.isAdded`).
 - **Selector visual de portadas (`.coverGallery` / `.coverOption`):** cuadrícula adaptable (`minmax(5.75rem, 1fr)` en móvil y `minmax(7.25rem, 1fr)` desde `44rem`) de miniaturas `1 / 1.43` cargadas desde R2 con ruta monoespaciada debajo.
-- **Editor Markdown (`.mdEditor`):** barra de herramientas compacta con ajuste en múltiples líneas (`flex-wrap: wrap`) para **Negrita**, *Cursiva*, **Enlace** (cuando está habilitado) y alternancia a vista previa renderizada (`.mdPreview`).
-- **Cargador de portada por volumen (`.coverUploader`):** campo editable para renombrar el archivo base (fluido en móvil, `flex: 0 1 12rem` desde `44rem`), ruta destino en tiempo real (`<id>/<scanSlug>/<archivo>.{avif,jpg}`) y botón de subida con estado de procesamiento.
+- **Editor Markdown (`.mdEditor`):** barra de herramientas compacta con ajuste en múltiples líneas (`flex-wrap: wrap`) para **Negrita**, _Cursiva_, **Enlace** (cuando está habilitado) y alternancia a vista previa renderizada (`.mdPreview`).
+- **Cargador de portada por volumen (`.coverUploader`):** campo editable para renombrar el archivo base (fluido en móvil, `flex: 0 1 12rem` desde `44rem`), ruta destino en tiempo real (`<id>/<scanSlug>/<archivo>.{avif,jpg}`), barra `<progress>`, botón de cancelación y estado de carga (`aria-busy`) en el botón de subida.
 
 ### Panel de Donaciones
 

@@ -1,4 +1,8 @@
 import { api } from "../api.js?v=1.3";
+import {
+  createFieldGroup,
+  createFieldId,
+} from "../components/formField.js?v=1.3";
 
 export async function mountDonationsPanel(root, { notify }) {
   const state = {
@@ -6,32 +10,36 @@ export async function mountDonationsPanel(root, { notify }) {
     items: [],
   };
 
-  root.innerHTML = "";
   const card = document.createElement("section");
   card.className = "card";
-  card.innerHTML = '<p class="textSecondary">Cargando historial de donaciones…</p>';
-  root.appendChild(card);
+  const loadingMsg = document.createElement("p");
+  loadingMsg.className = "textSecondary";
+  loadingMsg.textContent = "Cargando historial de donaciones…";
+  card.replaceChildren(loadingMsg);
+  root.replaceChildren(card);
 
   async function load() {
     const data = await api.getDonations();
     state.sha = data.sha;
-    state.items = Array.isArray(data.historialDonaciones) ? data.historialDonaciones : [];
+    state.items = Array.isArray(data.historialDonaciones)
+      ? data.historialDonaciones
+      : [];
     render();
   }
 
-  function render() {
-    card.innerHTML = "";
+  function render(focusTarget = null) {
+    card.replaceChildren();
 
     const header = document.createElement("div");
     header.className = "donationsHeader";
 
     const titleWrap = document.createElement("div");
     const h1 = document.createElement("h1");
-    h1.style.fontSize = "var(--textXl)";
+    h1.className = "donationsTitle";
+    h1.id = createFieldId("donations-title");
     h1.textContent = "Historial de Donaciones";
     const sub = document.createElement("p");
-    sub.className = "textSecondary";
-    sub.style.fontSize = "var(--textSm)";
+    sub.className = "textSecondary donationsSubtitle";
     sub.textContent = "Edita las entradas de content/donaciones/_index.md.";
     titleWrap.append(h1, sub);
 
@@ -43,20 +51,24 @@ export async function mountDonationsPanel(root, { notify }) {
     addBtn.className = "btn pressable";
     addBtn.textContent = "+ Nueva donación";
     addBtn.addEventListener("click", () => {
+      const hadFocus = document.activeElement === addBtn;
       state.items.unshift({
         monto: "$5,00 USD",
         fecha: new Date().toISOString().slice(0, 10),
         mensaje: "",
       });
-      render();
+      render(hadFocus ? { type: "add" } : null);
     });
 
     actions.append(addBtn);
     header.append(titleWrap, actions);
     card.appendChild(header);
 
-    const list = document.createElement("div");
+    const list = document.createElement("form");
     list.className = "donationsList";
+    list.noValidate = true;
+    list.setAttribute("aria-labelledby", h1.id);
+    list.addEventListener("submit", (event) => event.preventDefault());
 
     if (state.items.length === 0) {
       const empty = document.createElement("p");
@@ -65,6 +77,7 @@ export async function mountDonationsPanel(root, { notify }) {
       list.appendChild(empty);
     }
 
+    const rowControls = [];
     state.items.forEach((item, idx) => {
       const row = document.createElement("div");
       row.className = "donationRow";
@@ -72,9 +85,6 @@ export async function mountDonationsPanel(root, { notify }) {
       const top = document.createElement("div");
       top.className = "donationRowTop";
 
-      const montoGrp = document.createElement("div");
-      montoGrp.className = "fieldGroup";
-      montoGrp.innerHTML = '<label class="fieldLabel">Monto</label>';
       const montoInp = document.createElement("input");
       montoInp.type = "text";
       montoInp.className = "input inputMono";
@@ -83,11 +93,12 @@ export async function mountDonationsPanel(root, { notify }) {
       montoInp.addEventListener("input", () => {
         item.monto = montoInp.value;
       });
-      montoGrp.appendChild(montoInp);
+      const montoGrp = createFieldGroup(
+        "Monto",
+        montoInp,
+        createFieldId("donation-amount"),
+      );
 
-      const fechaGrp = document.createElement("div");
-      fechaGrp.className = "fieldGroup";
-      fechaGrp.innerHTML = '<label class="fieldLabel">Fecha</label>';
       const fechaInp = document.createElement("input");
       fechaInp.type = "date";
       fechaInp.className = "input inputMono";
@@ -95,7 +106,11 @@ export async function mountDonationsPanel(root, { notify }) {
       fechaInp.addEventListener("input", () => {
         item.fecha = fechaInp.value;
       });
-      fechaGrp.appendChild(fechaInp);
+      const fechaGrp = createFieldGroup(
+        "Fecha",
+        fechaInp,
+        createFieldId("donation-date"),
+      );
 
       const rowBtns = document.createElement("div");
       rowBtns.className = "donationActions";
@@ -105,10 +120,14 @@ export async function mountDonationsPanel(root, { notify }) {
       upBtn.className = "btn btnSm";
       upBtn.textContent = "↑";
       upBtn.disabled = idx === 0;
-      upBtn.title = "Subir";
+      upBtn.setAttribute("aria-label", `Subir donación ${idx + 1}`);
       upBtn.addEventListener("click", () => {
-        [state.items[idx - 1], state.items[idx]] = [state.items[idx], state.items[idx - 1]];
-        render();
+        const hadFocus = document.activeElement === upBtn;
+        [state.items[idx - 1], state.items[idx]] = [
+          state.items[idx],
+          state.items[idx - 1],
+        ];
+        render(hadFocus ? { type: "moveUp", idx: idx - 1 } : null);
       });
 
       const downBtn = document.createElement("button");
@@ -116,27 +135,31 @@ export async function mountDonationsPanel(root, { notify }) {
       downBtn.className = "btn btnSm";
       downBtn.textContent = "↓";
       downBtn.disabled = idx === state.items.length - 1;
-      downBtn.title = "Bajar";
+      downBtn.setAttribute("aria-label", `Bajar donación ${idx + 1}`);
       downBtn.addEventListener("click", () => {
-        [state.items[idx + 1], state.items[idx]] = [state.items[idx], state.items[idx + 1]];
-        render();
+        const hadFocus = document.activeElement === downBtn;
+        [state.items[idx + 1], state.items[idx]] = [
+          state.items[idx],
+          state.items[idx + 1],
+        ];
+        render(hadFocus ? { type: "moveDown", idx: idx + 1 } : null);
       });
 
       const delBtn = document.createElement("button");
       delBtn.type = "button";
       delBtn.className = "btn btnSm btnDanger";
       delBtn.textContent = "Eliminar";
+      delBtn.setAttribute("aria-label", `Eliminar donación ${idx + 1}`);
       delBtn.addEventListener("click", () => {
+        const hadFocus = document.activeElement === delBtn;
         state.items.splice(idx, 1);
-        render();
+        render(hadFocus ? { type: "delete", idx } : null);
       });
 
+      rowControls.push({ upBtn, downBtn, delBtn });
       rowBtns.append(upBtn, downBtn, delBtn);
       top.append(montoGrp, fechaGrp, rowBtns);
 
-      const msgGrp = document.createElement("div");
-      msgGrp.className = "fieldGroup";
-      msgGrp.innerHTML = '<label class="fieldLabel">Mensaje (opcional)</label>';
       const msgInp = document.createElement("input");
       msgInp.type = "text";
       msgInp.className = "input";
@@ -145,7 +168,11 @@ export async function mountDonationsPanel(root, { notify }) {
       msgInp.addEventListener("input", () => {
         item.mensaje = msgInp.value;
       });
-      msgGrp.appendChild(msgInp);
+      const msgGrp = createFieldGroup(
+        "Mensaje (opcional)",
+        msgInp,
+        createFieldId("donation-message"),
+      );
 
       row.append(top, msgGrp);
       list.appendChild(row);
@@ -160,7 +187,9 @@ export async function mountDonationsPanel(root, { notify }) {
     saveBtn.className = "btn btnPrimary pressable";
     saveBtn.textContent = "Guardar en GitHub";
     saveBtn.addEventListener("click", async () => {
+      const hadFocus = document.activeElement === saveBtn;
       saveBtn.disabled = true;
+      saveBtn.setAttribute("aria-busy", "true");
       saveBtn.textContent = "Guardando…";
       try {
         const res = await api.updateDonations({
@@ -173,11 +202,44 @@ export async function mountDonationsPanel(root, { notify }) {
         notify(err.message || "Error al guardar donaciones.", "error");
       } finally {
         saveBtn.disabled = false;
+        saveBtn.removeAttribute("aria-busy");
         saveBtn.textContent = "Guardar en GitHub";
+        if (
+          hadFocus &&
+          (!document.activeElement || document.activeElement === document.body)
+        ) {
+          saveBtn.focus({ preventScroll: true });
+        }
       }
     });
     saveBar.appendChild(saveBtn);
     card.appendChild(saveBar);
+
+    if (focusTarget) {
+      let targetEl = null;
+      if (focusTarget.type === "add") {
+        targetEl = addBtn;
+      } else if (focusTarget.type === "moveUp") {
+        const rowCtrl = rowControls[focusTarget.idx];
+        targetEl =
+          rowCtrl &&
+          (!rowCtrl.upBtn.disabled ? rowCtrl.upBtn : rowCtrl.downBtn);
+      } else if (focusTarget.type === "moveDown") {
+        const rowCtrl = rowControls[focusTarget.idx];
+        targetEl =
+          rowCtrl &&
+          (!rowCtrl.downBtn.disabled ? rowCtrl.downBtn : rowCtrl.upBtn);
+      } else if (focusTarget.type === "delete") {
+        if (rowControls.length > 0) {
+          targetEl =
+            rowControls[Math.min(focusTarget.idx, rowControls.length - 1)]
+              .delBtn;
+        } else {
+          targetEl = addBtn;
+        }
+      }
+      targetEl?.focus({ preventScroll: true });
+    }
   }
 
   await load();

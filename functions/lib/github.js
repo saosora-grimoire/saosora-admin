@@ -4,7 +4,10 @@ const GITHUB_API = "https://api.github.com";
 
 export function getGitHubConfig(env) {
   if (!env.GITHUB_TOKEN) {
-    throw new HttpError("Falta la variable secreta GITHUB_TOKEN en Cloudflare Pages.", 500);
+    throw new HttpError(
+      "Falta la variable secreta GITHUB_TOKEN en Cloudflare Pages.",
+      500,
+    );
   }
   return {
     token: env.GITHUB_TOKEN,
@@ -18,7 +21,9 @@ export function getGitHubConfig(env) {
 }
 
 export function resolveCommitAuthor(env, email) {
-  const cleanEmail = String(email || "").trim().toLowerCase();
+  const cleanEmail = String(email || "")
+    .trim()
+    .toLowerCase();
   let map = {};
   if (env.GITHUB_AUTHORS_MAP) {
     try {
@@ -105,7 +110,14 @@ export async function getRepoFile(cfg, filePath) {
   };
 }
 
-export async function putRepoFile(cfg, filePath, content, message, author, sha = undefined) {
+export async function putRepoFile(
+  cfg,
+  filePath,
+  content,
+  message,
+  author,
+  sha = undefined,
+) {
   const encodedPath = filePath.split("/").map(encodeURIComponent).join("/");
   const body = {
     message,
@@ -160,12 +172,21 @@ export async function fetchAllNovelsViaGraphQL(cfg) {
   });
 
   if (result?.errors?.length) {
-    throw new HttpError("Error consultando novelas en GitHub GraphQL.", 502, result.errors);
+    throw new HttpError(
+      "Error consultando novelas en GitHub GraphQL.",
+      502,
+      result.errors,
+    );
   }
 
   const entries = result?.data?.repository?.object?.entries || [];
   return entries
-    .filter((entry) => entry.type === "blob" && entry.name.endsWith(".md") && entry.name !== "_index.md")
+    .filter(
+      (entry) =>
+        entry.type === "blob" &&
+        entry.name.endsWith(".md") &&
+        entry.name !== "_index.md",
+    )
     .map((entry) => ({
       filename: entry.name,
       slug: entry.name.replace(/\.md$/i, ""),

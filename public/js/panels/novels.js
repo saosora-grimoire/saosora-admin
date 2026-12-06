@@ -1,6 +1,10 @@
 import { api } from "../api.js?v=1.3";
 import { createMarkdownField } from "../components/markdownField.js?v=1.3";
 import { createCoverUploader } from "../components/coverUploader.js?v=1.3";
+import {
+  createFieldGroup,
+  createFieldId,
+} from "../components/formField.js?v=1.3";
 
 function slugify(text) {
   return String(text || "")
@@ -20,12 +24,15 @@ function normalizeSearchText(text) {
 }
 
 function getGroupScanSlug(group) {
-  const raw = String(group?.slugGrupo || "").trim() || slugify(group?.grupo || "");
+  const raw =
+    String(group?.slugGrupo || "").trim() || slugify(group?.grupo || "");
   return raw.replace(/^\/+|\/+$/g, "").replace(/[^a-zA-Z0-9._-]/g, "");
 }
 
 function rewriteCoverPath(portada, renames) {
-  const clean = String(portada || "").trim().replace(/^\/+/, "");
+  const clean = String(portada || "")
+    .trim()
+    .replace(/^\/+/, "");
   if (!clean) return clean;
   for (const { from, to } of renames) {
     const prefix = `${from}/`;
@@ -40,7 +47,10 @@ function defaultVolumeCoverName(vol) {
   if (vol.archivoPortada) return vol.archivoPortada;
   const numStr = String(vol.numero ?? 1);
   const parts = numStr.split(".");
-  const intPart = String(Number.parseInt(parts[0] || "0", 10) || 0).padStart(2, "0");
+  const intPart = String(Number.parseInt(parts[0] || "0", 10) || 0).padStart(
+    2,
+    "0",
+  );
   const base = parts.length > 1 ? `v${intPart}.${parts[1]}` : `v${intPart}`;
   return `${base}${vol.sufijoPortada || ""}`;
 }
@@ -100,7 +110,6 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     mobileView: "list",
   };
 
-  root.innerHTML = "";
   const layout = document.createElement("div");
   layout.className = "novelsLayout";
   layout.dataset.mobileView = state.mobileView;
@@ -115,10 +124,13 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
 
   const editorContainer = document.createElement("section");
   editorContainer.className = "card editorCard";
-  editorContainer.innerHTML = '<p class="textSecondary">Selecciona una novela o crea una nueva.</p>';
+  const initialMsg = document.createElement("p");
+  initialMsg.className = "textSecondary";
+  initialMsg.textContent = "Selecciona una novela o crea una nueva.";
+  editorContainer.replaceChildren(initialMsg);
 
   layout.append(sidebar, editorContainer);
-  root.appendChild(layout);
+  root.replaceChildren(layout);
 
   async function loadCatalog() {
     const data = await api.listNovels();
@@ -130,13 +142,13 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
   }
 
   function renderSidebar() {
-    sidebar.innerHTML = "";
+    sidebar.replaceChildren();
 
     const top = document.createElement("div");
     top.className = "sidebarTop";
 
     const heading = document.createElement("h1");
-    heading.style.fontSize = "var(--textLg)";
+    heading.className = "sidebarTitle";
     heading.textContent = `Novelas (${state.novels.length})`;
 
     const newBtn = document.createElement("button");
@@ -165,7 +177,9 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       continueBtn = document.createElement("button");
       continueBtn.type = "button";
       continueBtn.className = "btn btnSm mobileOnly mobileContinueBtn";
-      const labelTitle = state.isNew ? "Nueva novela" : state.novel.title || state.selectedSlug;
+      const labelTitle = state.isNew
+        ? "Nueva novela"
+        : state.novel.title || state.selectedSlug;
       continueBtn.textContent = `Continuar editando: ${labelTitle} →`;
       continueBtn.addEventListener("click", () => {
         setMobileView("editor");
@@ -178,13 +192,14 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     searchInput.type = "search";
     searchInput.className = "input";
     searchInput.placeholder = "Buscar por título o ID…";
+    searchInput.setAttribute("aria-label", "Buscar novelas por título o ID");
     searchInput.value = state.search;
 
     const list = document.createElement("div");
     list.className = "novelsList";
 
     function populateList() {
-      list.innerHTML = "";
+      list.replaceChildren();
       const q = state.search.trim().toLowerCase();
       const filtered = state.novels.filter(
         (n) =>
@@ -240,7 +255,10 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
 
   async function openNovel(slug) {
     setMobileView("editor");
-    editorContainer.innerHTML = '<p class="textSecondary">Cargando ficha de novela…</p>';
+    const loadingMsg = document.createElement("p");
+    loadingMsg.className = "textSecondary";
+    loadingMsg.textContent = "Cargando ficha de novela…";
+    editorContainer.replaceChildren(loadingMsg);
     try {
       const data = await api.getNovel(slug);
       state.isNew = false;
@@ -264,11 +282,11 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     }
   }
 
-  function renderEditor() {
+  function renderEditor({ focusTarget = null } = {}) {
     const novel = state.novel;
     if (!novel) return;
 
-    editorContainer.innerHTML = "";
+    editorContainer.replaceChildren();
 
     // Header
     const header = document.createElement("div");
@@ -299,11 +317,13 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
 
     const h2 = document.createElement("h2");
     h2.className = "editorTitle";
-    h2.textContent = state.isNew ? "Nueva novela" : novel.title || state.selectedSlug;
+    h2.id = createFieldId("novel-editor-title");
+    h2.textContent = state.isNew
+      ? "Nueva novela"
+      : novel.title || state.selectedSlug;
 
     const headerBadges = document.createElement("div");
-    headerBadges.style.display = "flex";
-    headerBadges.style.gap = "var(--space2)";
+    headerBadges.className = "editorHeaderBadges";
     if (!state.isNew) {
       const slugBadge = document.createElement("span");
       slugBadge.className = "badge mono";
@@ -314,36 +334,54 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     header.append(headerTop, titleRow);
     editorContainer.appendChild(header);
 
+    const form = document.createElement("form");
+    form.className = "editorForm";
+    form.noValidate = true;
+    form.setAttribute("aria-labelledby", h2.id);
+    form.addEventListener("submit", (event) => event.preventDefault());
+    editorContainer.appendChild(form);
+
     // Basic metadata
     const basicGrid = document.createElement("div");
     basicGrid.className = "formGrid2";
 
-    const makeTextField = (label, value, onInput, { mono = false, placeholder = "" } = {}) => {
-      const g = document.createElement("div");
-      g.className = "fieldGroup";
-      const l = document.createElement("label");
-      l.className = "fieldLabel";
-      l.textContent = label;
+    const makeTextField = (
+      label,
+      value,
+      onInput,
+      {
+        mono = false,
+        placeholder = "",
+        required = false,
+        idPrefix = "novel-field",
+      } = {},
+    ) => {
       const inp = document.createElement("input");
       inp.type = "text";
       inp.className = `input ${mono ? "inputMono" : ""}`;
       inp.value = value || "";
       inp.placeholder = placeholder;
+      inp.required = required;
       inp.addEventListener("input", () => onInput(inp.value, inp));
-      g.append(l, inp);
-      return { group: g, input: inp };
+      const group = createFieldGroup(label, inp, createFieldId(idPrefix));
+      return { group, input: inp };
     };
 
     let slugManual = false;
     let slugFieldObj = null;
 
-    const titleField = makeTextField("Título *", novel.title, (v) => {
-      novel.title = v;
-      if (state.isNew && !slugManual && slugFieldObj) {
-        state.selectedSlug = slugify(v);
-        slugFieldObj.input.value = state.selectedSlug;
-      }
-    });
+    const titleField = makeTextField(
+      "Título *",
+      novel.title,
+      (v) => {
+        novel.title = v;
+        if (state.isNew && !slugManual && slugFieldObj) {
+          state.selectedSlug = slugify(v);
+          slugFieldObj.input.value = state.selectedSlug;
+        }
+      },
+      { required: true, idPrefix: "novel-title" },
+    );
     basicGrid.appendChild(titleField.group);
 
     if (state.isNew) {
@@ -354,7 +392,12 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
           slugManual = true;
           state.selectedSlug = slugify(v);
         },
-        { mono: true, placeholder: "mi-novela-ligera" },
+        {
+          mono: true,
+          placeholder: "mi-novela-ligera",
+          required: true,
+          idPrefix: "novel-slug",
+        },
       );
       basicGrid.appendChild(slugFieldObj.group);
     }
@@ -365,7 +408,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       (v) => {
         novel.id = v;
       },
-      { mono: true, placeholder: "001" },
+      { mono: true, placeholder: "001", required: true, idPrefix: "novel-id" },
     );
     idField.input.addEventListener("change", async () => {
       await refreshCovers(novel.id);
@@ -374,35 +417,57 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     basicGrid.appendChild(idField.group);
 
     basicGrid.appendChild(
-      makeTextField("Nombre japonés", novel.nombreJapones, (v) => {
-        novel.nombreJapones = v;
-      }).group,
+      makeTextField(
+        "Nombre japonés",
+        novel.nombreJapones,
+        (v) => {
+          novel.nombreJapones = v;
+        },
+        { idPrefix: "novel-title-ja" },
+      ).group,
     );
     basicGrid.appendChild(
-      makeTextField("Nombre inglés", novel.nombreIngles, (v) => {
-        novel.nombreIngles = v;
-      }).group,
+      makeTextField(
+        "Nombre inglés",
+        novel.nombreIngles,
+        (v) => {
+          novel.nombreIngles = v;
+        },
+        { idPrefix: "novel-title-en" },
+      ).group,
     );
     basicGrid.appendChild(
-      makeTextField("Autor", novel.autor, (v) => {
-        novel.autor = v;
-      }).group,
+      makeTextField(
+        "Autor",
+        novel.autor,
+        (v) => {
+          novel.autor = v;
+        },
+        { idPrefix: "novel-author" },
+      ).group,
     );
     basicGrid.appendChild(
-      makeTextField("Ilustrador", novel.ilustrador, (v) => {
-        novel.ilustrador = v;
-      }).group,
+      makeTextField(
+        "Ilustrador",
+        novel.ilustrador,
+        (v) => {
+          novel.ilustrador = v;
+        },
+        { idPrefix: "novel-illustrator" },
+      ).group,
     );
 
-    editorContainer.appendChild(basicGrid);
+    form.appendChild(basicGrid);
 
     // Description SEO
     const descField = document.createElement("div");
     descField.className = "fieldGroup";
     const descHeader = document.createElement("div");
     descHeader.className = "sectionTitleRow";
+    const descAreaId = createFieldId("novel-description");
     const descLabel = document.createElement("label");
     descLabel.className = "fieldLabel";
+    descLabel.htmlFor = descAreaId;
     descLabel.textContent = "Descripción SEO (meta description)";
     const genDescBtn = document.createElement("button");
     genDescBtn.type = "button";
@@ -411,6 +476,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
 
     const descArea = document.createElement("textarea");
     descArea.className = "textarea";
+    descArea.id = descAreaId;
     descArea.rows = 2;
     descArea.value = novel.description || "";
     descArea.addEventListener("input", () => {
@@ -440,7 +506,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
 
     descHeader.append(descLabel, genDescBtn);
     descField.append(descHeader, descArea);
-    editorContainer.appendChild(descField);
+    form.appendChild(descField);
 
     // Toggles (Finalizada, +18, Sin traducción, Borrador)
     const togglesBar = document.createElement("div");
@@ -460,20 +526,28 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     };
 
     togglesBar.append(
-      makeToggle("Novela finalizada", String(novel.estado || "").toLowerCase() === "finalizado", (c) => {
-        novel.estado = c ? "finalizado" : "";
-      }),
+      makeToggle(
+        "Novela finalizada",
+        String(novel.estado || "").toLowerCase() === "finalizado",
+        (c) => {
+          novel.estado = c ? "finalizado" : "";
+        },
+      ),
       makeToggle("Contenido +18", novel.contenidoAdulto === true, (c) => {
         novel.contenidoAdulto = c;
       }),
-      makeToggle("Sin traducción (original en español)", novel.sinTraduccion === true, (c) => {
-        novel.sinTraduccion = c;
-      }),
+      makeToggle(
+        "Sin traducción (original en español)",
+        novel.sinTraduccion === true,
+        (c) => {
+          novel.sinTraduccion = c;
+        },
+      ),
       makeToggle("Borrador (draft)", novel.draft === true, (c) => {
         novel.draft = c;
       }),
     );
-    editorContainer.appendChild(togglesBar);
+    form.appendChild(togglesBar);
 
     // Demografía (4 predefinidas + manual)
     const demoGroup = document.createElement("div");
@@ -486,6 +560,8 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     demoRow.className = "formGrid2";
     const demoSelect = document.createElement("select");
     demoSelect.className = "select";
+    demoSelect.id = createFieldId("novel-demographic");
+    demoLabel.htmlFor = demoSelect.id;
 
     const emptyOpt = document.createElement("option");
     emptyOpt.value = "";
@@ -507,8 +583,10 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     demoCustomInput.type = "text";
     demoCustomInput.className = "input";
     demoCustomInput.placeholder = "Escribe una nueva demografía…";
+    demoCustomInput.setAttribute("aria-label", "Nueva demografía");
 
-    const isKnownDemo = !novel.demografia || state.demografias.includes(novel.demografia);
+    const isKnownDemo =
+      !novel.demografia || state.demografias.includes(novel.demografia);
     demoSelect.value = isKnownDemo ? novel.demografia || "" : "__custom__";
     demoCustomInput.hidden = isKnownDemo;
     if (!isKnownDemo) demoCustomInput.value = novel.demografia;
@@ -529,7 +607,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
 
     demoRow.append(demoSelect, demoCustomInput);
     demoGroup.append(demoLabel, demoRow);
-    editorContainer.appendChild(demoGroup);
+    form.appendChild(demoGroup);
 
     // Géneros (predefinidos + agregar manual)
     const genresGroup = document.createElement("div");
@@ -538,26 +616,32 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     genresLabel.className = "fieldLabel";
     genresLabel.textContent = "Géneros";
 
-    const selectedGenres = new Set(Array.isArray(novel.generos) ? novel.generos : []);
-    const allGenres = [...new Set([...state.generos, ...selectedGenres])].sort((a, b) =>
-      a.localeCompare(b, "es", { sensitivity: "base" }),
+    const selectedGenres = new Set(
+      Array.isArray(novel.generos) ? novel.generos : [],
+    );
+    const allGenres = [...new Set([...state.generos, ...selectedGenres])].sort(
+      (a, b) => a.localeCompare(b, "es", { sensitivity: "base" }),
     );
 
     const chipsWrap = document.createElement("div");
     chipsWrap.className = "chipsWrap";
 
     function renderGenreChips() {
-      chipsWrap.innerHTML = "";
+      chipsWrap.replaceChildren();
       for (const g of allGenres) {
         const chip = document.createElement("button");
         chip.type = "button";
-        chip.className = `chipBtn ${selectedGenres.has(g) ? "isSelected" : ""}`;
+        const isSelected = selectedGenres.has(g);
+        chip.className = `chipBtn ${isSelected ? "isSelected" : ""}`;
+        chip.setAttribute("aria-pressed", String(isSelected));
         chip.textContent = g;
         chip.addEventListener("click", () => {
-          if (selectedGenres.has(g)) selectedGenres.delete(g);
-          else selectedGenres.add(g);
+          const nextSelected = !selectedGenres.has(g);
+          if (nextSelected) selectedGenres.add(g);
+          else selectedGenres.delete(g);
           novel.generos = [...selectedGenres];
-          renderGenreChips();
+          chip.classList.toggle("isSelected", nextSelected);
+          chip.setAttribute("aria-pressed", String(nextSelected));
         });
         chipsWrap.appendChild(chip);
       }
@@ -570,6 +654,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     newGenreInput.type = "text";
     newGenreInput.className = "input";
     newGenreInput.placeholder = "Agregar nuevo género…";
+    newGenreInput.setAttribute("aria-label", "Nuevo género");
     const addGenreBtn = document.createElement("button");
     addGenreBtn.type = "button";
     addGenreBtn.className = "btn btnSm";
@@ -586,7 +671,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     addGenreRow.append(newGenreInput, addGenreBtn);
 
     genresGroup.append(genresLabel, chipsWrap, addGenreRow);
-    editorContainer.appendChild(genresGroup);
+    form.appendChild(genresGroup);
 
     // Series relacionadas
     const relGroup = document.createElement("div");
@@ -597,7 +682,9 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
 
     const relChips = document.createElement("div");
     relChips.className = "chipsWrap";
-    novel.relacionadas = Array.isArray(novel.relacionadas) ? novel.relacionadas : [];
+    novel.relacionadas = Array.isArray(novel.relacionadas)
+      ? novel.relacionadas
+      : [];
 
     const relSearchBox = document.createElement("div");
     relSearchBox.className = "relSearchBox";
@@ -609,7 +696,10 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     relInput.className = "input";
     relInput.autocomplete = "off";
     relInput.placeholder = "Buscar por nombre o ID (ej. 004)…";
-    relInput.setAttribute("aria-label", "Buscar serie relacionada por nombre o ID");
+    relInput.setAttribute(
+      "aria-label",
+      "Buscar serie relacionada por nombre o ID",
+    );
 
     const addRelBtn = document.createElement("button");
     addRelBtn.type = "button";
@@ -619,27 +709,41 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
 
     const relResults = document.createElement("div");
     relResults.className = "relResults";
-    relResults.setAttribute("role", "listbox");
     relResults.hidden = true;
 
     let activeRelIndex = -1;
 
-    function renderRelChips() {
-      relChips.innerHTML = "";
-      for (const relId of novel.relacionadas) {
+    function renderRelChips({ focusIndex = null } = {}) {
+      relChips.replaceChildren();
+      novel.relacionadas.forEach((relId, idx) => {
         const match = state.novels.find((n) => n.id === relId);
         const badge = document.createElement("button");
         badge.type = "button";
         badge.className = "chipBtn isSelected mono";
-        badge.textContent = match ? `${relId} · ${match.title} ×` : `${relId} ×`;
-        badge.title = "Quitar serie relacionada";
+        badge.textContent = match
+          ? `${relId} · ${match.title} ×`
+          : `${relId} ×`;
+        badge.setAttribute("aria-label", `Quitar serie relacionada ${relId}`);
         badge.addEventListener("click", () => {
+          const hadFocus = document.activeElement === badge;
           novel.relacionadas = novel.relacionadas.filter((id) => id !== relId);
-          renderRelChips();
+          if (novel.relacionadas.length > 0) {
+            renderRelChips({
+              focusIndex: hadFocus
+                ? Math.min(idx, novel.relacionadas.length - 1)
+                : null,
+            });
+          } else {
+            renderRelChips();
+            if (hadFocus) relInput.focus({ preventScroll: true });
+          }
           if (!relResults.hidden) renderRelResults();
         });
         relChips.appendChild(badge);
-      }
+        if (focusIndex === idx) {
+          badge.focus({ preventScroll: true });
+        }
+      });
     }
 
     function addRelatedId(rawId) {
@@ -650,10 +754,14 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       if (!novel.relacionadas.includes(clean)) {
         novel.relacionadas.push(clean);
       }
+      const wasFocusInResults = relResults.contains(document.activeElement);
       relInput.value = "";
       activeRelIndex = -1;
       relResults.hidden = true;
       renderRelChips();
+      if (wasFocusInResults) {
+        relInput.focus({ preventScroll: true });
+      }
       return true;
     }
 
@@ -668,19 +776,25 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
         if (n.id === novel.id) return false;
         const titleNorm = normalizeSearchText(n.title);
         const slugNorm = normalizeSearchText(n.slug);
-        if (norm && (titleNorm.includes(norm) || slugNorm.includes(norm))) return true;
+        if (norm && (titleNorm.includes(norm) || slugNorm.includes(norm)))
+          return true;
         if (n.id.includes(raw)) return true;
-        if (digits && (n.id.includes(digits) || n.id === paddedDigits)) return true;
+        if (digits && (n.id.includes(digits) || n.id === paddedDigits))
+          return true;
         return false;
       });
 
       matches.sort((a, b) => {
-        const aExactId = digits && (a.id === raw || a.id === paddedDigits) ? 0 : 1;
-        const bExactId = digits && (b.id === raw || b.id === paddedDigits) ? 0 : 1;
+        const aExactId =
+          digits && (a.id === raw || a.id === paddedDigits) ? 0 : 1;
+        const bExactId =
+          digits && (b.id === raw || b.id === paddedDigits) ? 0 : 1;
         if (aExactId !== bExactId) return aExactId - bExactId;
 
-        const aStarts = norm && normalizeSearchText(a.title).startsWith(norm) ? 0 : 1;
-        const bStarts = norm && normalizeSearchText(b.title).startsWith(norm) ? 0 : 1;
+        const aStarts =
+          norm && normalizeSearchText(a.title).startsWith(norm) ? 0 : 1;
+        const bStarts =
+          norm && normalizeSearchText(b.title).startsWith(norm) ? 0 : 1;
         if (aStarts !== bStarts) return aStarts - bStarts;
 
         return a.title.localeCompare(b.title, "es");
@@ -701,14 +815,14 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     function renderRelResults() {
       const raw = relInput.value.trim();
       if (!raw) {
-        relResults.innerHTML = "";
+        relResults.replaceChildren();
         relResults.hidden = true;
         activeRelIndex = -1;
         return;
       }
 
       const matches = findRelatedMatches(raw);
-      relResults.innerHTML = "";
+      relResults.replaceChildren();
       relResults.hidden = false;
       activeRelIndex = -1;
 
@@ -734,7 +848,10 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
         const item = document.createElement("button");
         item.type = "button";
         item.className = `relResultItem ${isAdded ? "isAdded" : ""}`;
-        item.setAttribute("role", "option");
+        item.setAttribute(
+          "aria-label",
+          isAdded ? `${n.title}, Agregada, ${n.id}` : `${n.title}, ${n.id}`,
+        );
         item.disabled = isAdded;
 
         const titleSpan = document.createElement("span");
@@ -768,7 +885,9 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       const raw = relInput.value.trim();
       if (!raw) return;
 
-      const enabledItems = [...relResults.querySelectorAll(".relResultItem:not(:disabled)")];
+      const enabledItems = [
+        ...relResults.querySelectorAll(".relResultItem:not(:disabled)"),
+      ];
       if (activeRelIndex >= 0 && enabledItems[activeRelIndex]) {
         enabledItems[activeRelIndex].click();
         return;
@@ -789,7 +908,10 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       if (relInput.value.trim()) renderRelResults();
     });
     relInput.addEventListener("keydown", (e) => {
-      const enabledItems = [...relResults.querySelectorAll(".relResultItem:not(:disabled)")];
+      if (e.isComposing) return;
+      const enabledItems = [
+        ...relResults.querySelectorAll(".relResultItem:not(:disabled)"),
+      ];
       if (e.key === "ArrowDown") {
         if (enabledItems.length === 0) return;
         e.preventDefault();
@@ -798,7 +920,8 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       } else if (e.key === "ArrowUp") {
         if (enabledItems.length === 0) return;
         e.preventDefault();
-        activeRelIndex = activeRelIndex <= 0 ? enabledItems.length - 1 : activeRelIndex - 1;
+        activeRelIndex =
+          activeRelIndex <= 0 ? enabledItems.length - 1 : activeRelIndex - 1;
         updateActiveResult(enabledItems);
       } else if (e.key === "Enter") {
         e.preventDefault();
@@ -824,19 +947,21 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     renderRelChips();
     relSearchBox.append(addRelRow, relResults);
     relGroup.append(relLabel, relChips, relSearchBox);
-    editorContainer.appendChild(relGroup);
+    form.appendChild(relGroup);
 
     // Portada principal (selector R2 + ruta manual)
     const coverSection = document.createElement("div");
     coverSection.className = "sectionBlock";
-    editorContainer.appendChild(coverSection);
+    form.appendChild(coverSection);
 
-    function renderCoverSection() {
-      coverSection.innerHTML = "";
+    function renderCoverSection({ focusRefresh = false } = {}) {
+      coverSection.replaceChildren();
+      const manualInputId = createFieldId("novel-cover-path");
       const row = document.createElement("div");
       row.className = "sectionTitleRow";
-      const lbl = document.createElement("span");
+      const lbl = document.createElement("label");
       lbl.className = "fieldLabel";
+      lbl.htmlFor = manualInputId;
       lbl.textContent = `Portada principal (R2: ${novel.id || "000"}/...)`;
 
       const refreshBtn = document.createElement("button");
@@ -844,55 +969,95 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       refreshBtn.className = "btn btnSm";
       refreshBtn.textContent = "Refrescar R2";
       refreshBtn.addEventListener("click", async () => {
+        const hadFocus = document.activeElement === refreshBtn;
         refreshBtn.disabled = true;
         await refreshCovers(novel.id);
-        renderCoverSection();
+        renderCoverSection({ focusRefresh: hadFocus });
       });
       row.append(lbl, refreshBtn);
 
+      const gallery = document.createElement("div");
+      gallery.className = "coverGallery";
+      gallery.setAttribute("role", "group");
+      gallery.setAttribute(
+        "aria-label",
+        `Portadas disponibles en R2 para ${novel.id || "000"}`,
+      );
+
+      function syncCoverSelection() {
+        for (const option of gallery.querySelectorAll(".coverOption")) {
+          const isSelected = option.dataset.coverPath === novel.portada;
+          option.classList.toggle("isSelected", isSelected);
+          option.setAttribute("aria-pressed", String(isSelected));
+        }
+      }
+
       const manualInput = document.createElement("input");
       manualInput.type = "text";
+      manualInput.id = manualInputId;
       manualInput.className = "input inputMono";
       manualInput.placeholder = "ej. onigiri-novels/v01";
       manualInput.value = novel.portada || "";
       manualInput.addEventListener("input", () => {
         novel.portada = manualInput.value;
+        syncCoverSelection();
       });
-
-      const gallery = document.createElement("div");
-      gallery.className = "coverGallery";
 
       if (state.r2Covers.length === 0) {
         const emptyMsg = document.createElement("p");
-        emptyMsg.className = "textMuted";
-        emptyMsg.style.fontSize = "var(--textSm)";
+        emptyMsg.className = "textMuted coverEmptyMsg";
         emptyMsg.textContent = "No se encontraron portadas en R2 para este ID.";
         coverSection.append(row, manualInput, emptyMsg);
+        if (focusRefresh) refreshBtn.focus({ preventScroll: true });
         return;
       }
 
       for (const item of state.r2Covers) {
         const card = document.createElement("button");
         card.type = "button";
-        card.className = `coverOption ${novel.portada === item.path ? "isSelected" : ""}`;
-        card.innerHTML = `
-          <div class="coverThumbFrame">
-            <picture>
-              ${item.hasAvif ? `<source srcset="${item.avifUrl}" type="image/avif" />` : ""}
-              <img class="coverThumbImg" src="${item.hasJpg ? item.jpgUrl : item.avifUrl}" alt="${item.path}" loading="lazy" />
-            </picture>
-          </div>
-          <span class="coverOptionPath">${item.path}</span>
-        `;
+        const isSelected = novel.portada === item.path;
+        card.className = `coverOption ${isSelected ? "isSelected" : ""}`;
+        card.dataset.coverPath = item.path;
+        card.setAttribute("aria-pressed", String(isSelected));
+
+        const thumbFrame = document.createElement("div");
+        thumbFrame.className = "coverThumbFrame";
+
+        const picture = document.createElement("picture");
+        if (item.hasAvif && item.avifUrl) {
+          const source = document.createElement("source");
+          source.setAttribute("srcset", String(item.avifUrl));
+          source.setAttribute("type", "image/avif");
+          picture.appendChild(source);
+        }
+
+        const img = document.createElement("img");
+        img.className = "coverThumbImg";
+        img.setAttribute(
+          "src",
+          String(item.hasJpg ? item.jpgUrl : item.avifUrl || ""),
+        );
+        img.setAttribute("alt", String(item.path || ""));
+        img.setAttribute("loading", "lazy");
+        picture.appendChild(img);
+
+        thumbFrame.appendChild(picture);
+
+        const pathSpan = document.createElement("span");
+        pathSpan.className = "coverOptionPath";
+        pathSpan.textContent = String(item.path || "");
+
+        card.append(thumbFrame, pathSpan);
         card.addEventListener("click", () => {
           novel.portada = item.path;
           manualInput.value = item.path;
-          renderCoverSection();
+          syncCoverSelection();
         });
         gallery.appendChild(card);
       }
 
       coverSection.append(row, manualInput, gallery);
+      if (focusRefresh) refreshBtn.focus({ preventScroll: true });
     }
     renderCoverSection();
 
@@ -907,12 +1072,13 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
         novel.sinopsis = v;
       },
     });
-    editorContainer.appendChild(sinopsisField.element);
+    form.appendChild(sinopsisField.element);
 
     // Nota encima de descargas (multilínea + negrita/cursiva + links)
     const notaField = createMarkdownField({
       id: "novelNotaInput",
-      label: "Nota encima de descargas (opcional: multilínea, negrita, cursiva y enlaces)",
+      label:
+        "Nota encima de descargas (opcional: multilínea, negrita, cursiva y enlaces)",
       value: novel.nota || "",
       allowLinks: true,
       rows: 3,
@@ -921,15 +1087,15 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
         novel.nota = v;
       },
     });
-    editorContainer.appendChild(notaField.element);
+    form.appendChild(notaField.element);
 
     // Descargas y Volúmenes
     const downloadsSection = document.createElement("div");
     downloadsSection.className = "sectionBlock";
-    editorContainer.appendChild(downloadsSection);
+    form.appendChild(downloadsSection);
 
-    function renderDownloads() {
-      downloadsSection.innerHTML = "";
+    function renderDownloads(focusTarget = null) {
+      downloadsSection.replaceChildren();
       novel.descargas = Array.isArray(novel.descargas) ? novel.descargas : [];
 
       const topRow = document.createElement("div");
@@ -941,15 +1107,18 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       addGroupBtn.className = "btn btnSm";
       addGroupBtn.textContent = "+ Agregar grupo de scan";
       addGroupBtn.addEventListener("click", () => {
+        const hadFocus = document.activeElement === addGroupBtn;
         novel.descargas.push({
           grupo: "",
           slugGrupo: "",
           volumenes: [],
         });
-        renderDownloads();
+        renderDownloads(hadFocus ? { type: "addGroup" } : null);
       });
       topRow.append(title, addGroupBtn);
       downloadsSection.appendChild(topRow);
+
+      const groupControls = [];
 
       novel.descargas.forEach((group, gIdx) => {
         const groupCard = document.createElement("div");
@@ -959,14 +1128,18 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
         gHeader.className = "formGrid2";
 
         const r2RenameHint = document.createElement("p");
-        r2RenameHint.className = "textMuted";
-        r2RenameHint.style.fontSize = "var(--textXs)";
-        r2RenameHint.style.margin = "0";
+        r2RenameHint.className = "textMuted r2RenameHint";
 
         const updateR2RenameHint = () => {
           const initialSlug = state.initialGroupSlugs.get(group);
           const currentSlug = getGroupScanSlug(group);
-          if (initialSlug && currentSlug && initialSlug !== currentSlug && novel.id && novel.id !== "000") {
+          if (
+            initialSlug &&
+            currentSlug &&
+            initialSlug !== currentSlug &&
+            novel.id &&
+            novel.id !== "000"
+          ) {
             r2RenameHint.textContent = `Al guardar se actualizarán las rutas en R2: ${novel.id}/${initialSlug}/ → ${novel.id}/${currentSlug}/`;
             r2RenameHint.hidden = false;
           } else {
@@ -976,12 +1149,17 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
         };
         updateR2RenameHint();
 
-        const gName = makeTextField("Nombre del Scan (grupo)", group.grupo, (v) => {
-          group.grupo = v;
-          gSlug.input.placeholder = slugify(v) || "slug-del-scan";
-          volumeUploaders.forEach((u) => u.refreshPath());
-          updateR2RenameHint();
-        });
+        const gName = makeTextField(
+          "Nombre del Scan (grupo)",
+          group.grupo,
+          (v) => {
+            group.grupo = v;
+            gSlug.input.placeholder = slugify(v) || "slug-del-scan";
+            volumeUploaders.forEach((u) => u.refreshPath());
+            updateR2RenameHint();
+          },
+          { idPrefix: "scan-name" },
+        );
 
         const gSlug = makeTextField(
           "slugGrupo (opcional, kebab-case R2)",
@@ -991,7 +1169,11 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
             volumeUploaders.forEach((u) => u.refreshPath());
             updateR2RenameHint();
           },
-          { mono: true, placeholder: slugify(group.grupo) || "slug-del-scan" },
+          {
+            mono: true,
+            placeholder: slugify(group.grupo) || "slug-del-scan",
+            idPrefix: "scan-slug",
+          },
         );
 
         gHeader.append(gName.group, gSlug.group);
@@ -1003,8 +1185,10 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
         addVolBtn.className = "btn btnSm btnPrimary";
         addVolBtn.textContent = "+ Agregar volumen";
         addVolBtn.addEventListener("click", () => {
+          const hadFocus = document.activeElement === addVolBtn;
           const vols = group.volumenes || [];
-          const lastNum = vols.length > 0 ? Number(vols[vols.length - 1].numero) || 0 : 0;
+          const lastNum =
+            vols.length > 0 ? Number(vols[vols.length - 1].numero) || 0 : 0;
           vols.push({
             numero: Math.floor(lastNum) + 1,
             estado: "publicado",
@@ -1013,7 +1197,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
             mediafire: "",
           });
           group.volumenes = vols;
-          renderDownloads();
+          renderDownloads(hadFocus ? { type: "addVolume", gIdx } : null);
         });
 
         const delGroupBtn = document.createElement("button");
@@ -1021,10 +1205,14 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
         delGroupBtn.className = "btn btnSm btnDanger";
         delGroupBtn.textContent = "Eliminar grupo";
         delGroupBtn.addEventListener("click", () => {
+          const hadFocus = document.activeElement === delGroupBtn;
           novel.descargas.splice(gIdx, 1);
-          renderDownloads();
+          renderDownloads(hadFocus ? { type: "deleteGroup", gIdx } : null);
         });
         gActions.append(addVolBtn, delGroupBtn);
+
+        const grpCtrl = { addVolBtn, delGroupBtn, volDelBtns: [] };
+        groupControls.push(grpCtrl);
 
         groupCard.append(gHeader, r2RenameHint, gActions);
 
@@ -1046,6 +1234,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
           vToggleBtn.setAttribute("aria-expanded", String(!isCollapsed));
           const vChevron = document.createElement("span");
           vChevron.className = "volumeChevron";
+          vChevron.setAttribute("aria-hidden", "true");
           vChevron.textContent = isCollapsed ? "▸" : "▾";
           const vTitle = document.createElement("strong");
           vTitle.textContent = `Volumen ${vol.numero ?? ""}${vol.variante ? ` (${vol.variante})` : ""}`;
@@ -1056,9 +1245,13 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
           delVolBtn.className = "btn btnSm btnDanger";
           delVolBtn.textContent = "Eliminar";
           delVolBtn.addEventListener("click", () => {
+            const hadFocus = document.activeElement === delVolBtn;
             group.volumenes.splice(vIdx, 1);
-            renderDownloads();
+            renderDownloads(
+              hadFocus ? { type: "deleteVolume", gIdx, vIdx } : null,
+            );
           });
+          grpCtrl.volDelBtns.push(delVolBtn);
           vHead.append(vToggleBtn, delVolBtn);
 
           const volBody = document.createElement("div");
@@ -1077,43 +1270,53 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
           const rowA = document.createElement("div");
           rowA.className = "formGrid3";
 
-          const numF = makeTextField("Número", String(vol.numero ?? ""), (v) => {
-            vol.numero = v === "" ? 0 : Number(v);
-            vTitle.textContent = `Volumen ${vol.numero ?? ""}${vol.variante ? ` (${vol.variante})` : ""}`;
-            uploader.setFileName(defaultVolumeCoverName(vol));
-          }, { mono: true });
+          const numF = makeTextField(
+            "Número",
+            String(vol.numero ?? ""),
+            (v) => {
+              vol.numero = v === "" ? 0 : Number(v);
+              vTitle.textContent = `Volumen ${vol.numero ?? ""}${vol.variante ? ` (${vol.variante})` : ""}`;
+              uploader.setFileName(defaultVolumeCoverName(vol));
+            },
+            { mono: true, idPrefix: "volume-number" },
+          );
 
-          const varF = makeTextField("Variante (opcional)", vol.variante || "", (v) => {
-            vol.variante = v;
-            vTitle.textContent = `Volumen ${vol.numero ?? ""}${vol.variante ? ` (${vol.variante})` : ""}`;
-          }, { placeholder: "Ex, +, Parte 2" });
+          const varF = makeTextField(
+            "Variante (opcional)",
+            vol.variante || "",
+            (v) => {
+              vol.variante = v;
+              vTitle.textContent = `Volumen ${vol.numero ?? ""}${vol.variante ? ` (${vol.variante})` : ""}`;
+            },
+            { placeholder: "Ex, +, Parte 2", idPrefix: "volume-variant" },
+          );
 
-          const ordF = makeTextField("Orden (opcional)", vol.orden ?? "", (v) => {
-            vol.orden = v;
-          }, { mono: true, placeholder: "1.01" });
+          const ordF = makeTextField(
+            "Orden (opcional)",
+            vol.orden ?? "",
+            (v) => {
+              vol.orden = v;
+            },
+            { mono: true, placeholder: "1.01", idPrefix: "volume-order" },
+          );
 
-          const estadoGroup = document.createElement("div");
-          estadoGroup.className = "fieldGroup";
-          const estadoLbl = document.createElement("label");
-          estadoLbl.className = "fieldLabel";
-          estadoLbl.textContent = "Estado";
           const estadoSel = document.createElement("select");
           estadoSel.className = "select";
-          estadoSel.innerHTML = `
-            <option value="publicado">publicado</option>
-            <option value="no publicado">no publicado</option>
-          `;
-          estadoSel.value = vol.estado === "no publicado" ? "no publicado" : "publicado";
+          estadoSel.replaceChildren(
+            new Option("publicado", "publicado"),
+            new Option("no publicado", "no publicado"),
+          );
+          estadoSel.value =
+            vol.estado === "no publicado" ? "no publicado" : "publicado";
           estadoSel.addEventListener("change", () => {
             vol.estado = estadoSel.value;
           });
-          estadoGroup.append(estadoLbl, estadoSel);
+          const estadoGroup = createFieldGroup(
+            "Estado",
+            estadoSel,
+            createFieldId("volume-state"),
+          );
 
-          const dateGroup = document.createElement("div");
-          dateGroup.className = "fieldGroup";
-          const dateLbl = document.createElement("label");
-          dateLbl.className = "fieldLabel";
-          dateLbl.textContent = "Fecha actualización";
           const dateInp = document.createElement("input");
           dateInp.type = "date";
           dateInp.className = "input inputMono";
@@ -1121,45 +1324,73 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
           dateInp.addEventListener("input", () => {
             vol.fechaActualizacion = dateInp.value;
           });
-          dateGroup.append(dateLbl, dateInp);
+          const dateGroup = createFieldGroup(
+            "Fecha actualización",
+            dateInp,
+            createFieldId("volume-date"),
+          );
 
-          rowA.append(numF.group, varF.group, ordF.group, estadoGroup, dateGroup);
+          rowA.append(
+            numF.group,
+            varF.group,
+            ordF.group,
+            estadoGroup,
+            dateGroup,
+          );
 
           const rowB = document.createElement("div");
           rowB.className = "formGrid3";
           rowB.append(
-            makeTextField("Traductor", vol.creditos.traductor || "", (v) => {
-              vol.creditos.traductor = v;
-            }).group,
-            makeTextField("Grupo crédito (opcional)", vol.creditos.grupo || "", (v) => {
-              vol.creditos.grupo = v;
-            }).group,
-            makeTextField("Maquetador", vol.creditos.maquetador || "Saosora", (v) => {
-              vol.creditos.maquetador = v;
-            }).group,
+            makeTextField(
+              "Traductor",
+              vol.creditos.traductor || "",
+              (v) => {
+                vol.creditos.traductor = v;
+              },
+              { idPrefix: "volume-translator" },
+            ).group,
+            makeTextField(
+              "Grupo crédito (opcional)",
+              vol.creditos.grupo || "",
+              (v) => {
+                vol.creditos.grupo = v;
+              },
+              { idPrefix: "volume-credit-group" },
+            ).group,
+            makeTextField(
+              "Maquetador",
+              vol.creditos.maquetador || "Saosora",
+              (v) => {
+                vol.creditos.maquetador = v;
+              },
+              { idPrefix: "volume-layout" },
+            ).group,
           );
 
           const rowC = document.createElement("div");
           rowC.className = "formGrid2";
 
-          const linkTypeGroup = document.createElement("div");
-          linkTypeGroup.className = "fieldGroup";
-          const linkTypeLbl = document.createElement("label");
-          linkTypeLbl.className = "fieldLabel";
-          linkTypeLbl.textContent = "Plataforma de descarga";
           const linkTypeSel = document.createElement("select");
           linkTypeSel.className = "select";
-          linkTypeSel.innerHTML = `
-            <option value="mediafire">MediaFire</option>
-            <option value="patreon">Patreon (exclusivo)</option>
-          `;
+          linkTypeSel.replaceChildren(
+            new Option("MediaFire", "mediafire"),
+            new Option("Patreon (exclusivo)", "patreon"),
+          );
           let activePlatform = vol.patreon ? "patreon" : "mediafire";
           linkTypeSel.value = activePlatform;
-          linkTypeGroup.append(linkTypeLbl, linkTypeSel);
+          const linkTypeGroup = createFieldGroup(
+            "Plataforma de descarga",
+            linkTypeSel,
+            createFieldId("volume-platform"),
+          );
 
           const linkUrlField = makeTextField(
-            activePlatform === "patreon" ? "Enlace Patreon" : "Enlace MediaFire",
-            activePlatform === "patreon" ? vol.patreon || "" : vol.mediafire || "",
+            activePlatform === "patreon"
+              ? "Enlace Patreon"
+              : "Enlace MediaFire",
+            activePlatform === "patreon"
+              ? vol.patreon || ""
+              : vol.mediafire || "",
             (v) => {
               if (activePlatform === "patreon") {
                 vol.patreon = v;
@@ -1175,6 +1406,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
                 activePlatform === "patreon"
                   ? "https://www.patreon.com/posts/..."
                   : "https://www.mediafire.com/...",
+              idPrefix: "volume-link",
             },
           );
           const linkUrlLabel = linkUrlField.group.querySelector(".fieldLabel");
@@ -1186,7 +1418,8 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
               vol.patreon = currentUrl;
               vol.mediafire = "";
               linkUrlLabel.textContent = "Enlace Patreon";
-              linkUrlField.input.placeholder = "https://www.patreon.com/posts/...";
+              linkUrlField.input.placeholder =
+                "https://www.patreon.com/posts/...";
             } else {
               vol.mediafire = currentUrl;
               vol.patreon = "";
@@ -1199,14 +1432,28 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
 
           const rowD = document.createElement("div");
           rowD.className = "formGrid2";
-          const sufF = makeTextField("sufijoPortada (opcional)", vol.sufijoPortada || "", (v) => {
-            vol.sufijoPortada = v;
-            uploader.setFileName(defaultVolumeCoverName(vol));
-          }, { mono: true, placeholder: "-ex" });
-          const archF = makeTextField("archivoPortada (opcional)", vol.archivoPortada || "", (v) => {
-            vol.archivoPortada = v;
-            uploader.setFileName(defaultVolumeCoverName(vol));
-          }, { mono: true, placeholder: "v01-esp" });
+          const sufF = makeTextField(
+            "sufijoPortada (opcional)",
+            vol.sufijoPortada || "",
+            (v) => {
+              vol.sufijoPortada = v;
+              uploader.setFileName(defaultVolumeCoverName(vol));
+            },
+            { mono: true, placeholder: "-ex", idPrefix: "volume-cover-suffix" },
+          );
+          const archF = makeTextField(
+            "archivoPortada (opcional)",
+            vol.archivoPortada || "",
+            (v) => {
+              vol.archivoPortada = v;
+              uploader.setFileName(defaultVolumeCoverName(vol));
+            },
+            {
+              mono: true,
+              placeholder: "v01-esp",
+              idPrefix: "volume-cover-file",
+            },
+          );
           rowD.append(sufF.group, archF.group);
 
           const uploader = createCoverUploader({
@@ -1217,7 +1464,8 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
             onUploaded: async (res) => {
               if (!state.initialGroupSlugs.has(group)) {
                 const uploadedSlug = getGroupScanSlug(group);
-                if (uploadedSlug) state.initialGroupSlugs.set(group, uploadedSlug);
+                if (uploadedSlug)
+                  state.initialGroupSlugs.set(group, uploadedSlug);
               }
               await refreshCovers(novel.id);
               if (!novel.portada) {
@@ -1235,6 +1483,37 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
 
         downloadsSection.appendChild(groupCard);
       });
+
+      if (focusTarget) {
+        let targetEl = null;
+        if (focusTarget.type === "addGroup") {
+          targetEl = addGroupBtn;
+        } else if (focusTarget.type === "addVolume") {
+          targetEl = groupControls[focusTarget.gIdx]?.addVolBtn;
+        } else if (focusTarget.type === "deleteGroup") {
+          if (groupControls.length > 0) {
+            targetEl =
+              groupControls[
+                Math.min(focusTarget.gIdx, groupControls.length - 1)
+              ].delGroupBtn;
+          } else {
+            targetEl = addGroupBtn;
+          }
+        } else if (focusTarget.type === "deleteVolume") {
+          const grpCtrl = groupControls[focusTarget.gIdx];
+          if (grpCtrl) {
+            if (grpCtrl.volDelBtns.length > 0) {
+              targetEl =
+                grpCtrl.volDelBtns[
+                  Math.min(focusTarget.vIdx, grpCtrl.volDelBtns.length - 1)
+                ];
+            } else {
+              targetEl = grpCtrl.addVolBtn;
+            }
+          }
+        }
+        targetEl?.focus({ preventScroll: true });
+      }
     }
     renderDownloads();
 
@@ -1244,12 +1523,23 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     const saveBtn = document.createElement("button");
     saveBtn.type = "button";
     saveBtn.className = "btn btnPrimary pressable";
-    saveBtn.textContent = state.isNew ? "Crear novela y hacer commit" : "Guardar cambios en GitHub";
+    saveBtn.textContent = state.isNew
+      ? "Crear novela y hacer commit"
+      : "Guardar cambios en GitHub";
 
     saveBtn.addEventListener("click", async () => {
+      const activeSaveTarget =
+        document.activeElement === mobileSaveBtn
+          ? "mobileSave"
+          : document.activeElement === saveBtn
+            ? "save"
+            : null;
+      let saved = false;
       saveBtn.disabled = true;
+      saveBtn.setAttribute("aria-busy", "true");
       saveBtn.textContent = "Guardando…";
       mobileSaveBtn.disabled = true;
+      mobileSaveBtn.setAttribute("aria-busy", "true");
       mobileSaveBtn.textContent = "Guardando…";
       try {
         const r2Renames = [];
@@ -1307,14 +1597,28 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
         }
 
         await loadCatalog();
-        renderEditor();
+        saved = true;
+        renderEditor({ focusTarget: activeSaveTarget });
       } catch (err) {
         notify(err.message || "Error al guardar la novela.", "error");
       } finally {
         saveBtn.disabled = false;
-        saveBtn.textContent = state.isNew ? "Crear novela y hacer commit" : "Guardar cambios en GitHub";
+        saveBtn.removeAttribute("aria-busy");
+        saveBtn.textContent = state.isNew
+          ? "Crear novela y hacer commit"
+          : "Guardar cambios en GitHub";
         mobileSaveBtn.disabled = false;
+        mobileSaveBtn.removeAttribute("aria-busy");
         mobileSaveBtn.textContent = state.isNew ? "Crear" : "Guardar";
+        if (
+          !saved &&
+          (!document.activeElement || document.activeElement === document.body)
+        ) {
+          if (activeSaveTarget === "save")
+            saveBtn.focus({ preventScroll: true });
+          else if (activeSaveTarget === "mobileSave")
+            mobileSaveBtn.focus({ preventScroll: true });
+        }
       }
     });
 
@@ -1322,6 +1626,18 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
 
     saveBar.appendChild(saveBtn);
     editorContainer.appendChild(saveBar);
+
+    if (
+      focusTarget === "save" &&
+      (!document.activeElement || document.activeElement === document.body)
+    ) {
+      saveBtn.focus({ preventScroll: true });
+    } else if (
+      focusTarget === "mobileSave" &&
+      (!document.activeElement || document.activeElement === document.body)
+    ) {
+      mobileSaveBtn.focus({ preventScroll: true });
+    }
   }
 
   await loadCatalog();

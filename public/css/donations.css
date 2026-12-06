@@ -8,6 +8,16 @@
     margin-bottom: var(--space4);
   }
 
+  .donationsTitle {
+    font-size: var(--textXl);
+    line-height: var(--leadingSnug);
+    letter-spacing: var(--trackingHeading);
+  }
+
+  .donationsSubtitle {
+    font-size: var(--textSm);
+  }
+
   .donationsHeaderActions {
     display: flex;
     flex-wrap: wrap;

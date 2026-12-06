@@ -1,33 +1,78 @@
-function escapeHtml(str) {
-  return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+function createInlineTokenRegex(allowLinks) {
+  return allowLinks
+    ? /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g
+    : /\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g;
 }
 
-function renderMarkdownPreview(raw, allowLinks) {
-  const escaped = escapeHtml(raw);
-  const paragraphs = escaped.split(/\n{2,}/).filter((p) => p.trim() !== "");
+function appendInlineNodes(parent, text, allowLinks) {
+  const regex = createInlineTokenRegex(allowLinks);
+  let lastIndex = 0;
+  for (const match of text.matchAll(regex)) {
+    if (match.index > lastIndex) {
+      parent.appendChild(
+        document.createTextNode(text.slice(lastIndex, match.index)),
+      );
+    }
+    if (allowLinks && match[1] !== undefined && match[2] !== undefined) {
+      let safeHref = null;
+      try {
+        const parsed = new URL(match[2]);
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+          safeHref = parsed.href;
+        }
+      } catch {
+        safeHref = null;
+      }
+      if (safeHref) {
+        const a = document.createElement("a");
+        a.href = safeHref;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        appendInlineNodes(a, match[1], false);
+        parent.appendChild(a);
+      } else {
+        parent.appendChild(document.createTextNode(match[0]));
+      }
+    } else {
+      const strongText = allowLinks ? match[3] : match[1];
+      const emText = allowLinks ? match[4] : match[2];
+      if (strongText !== undefined) {
+        const strong = document.createElement("strong");
+        appendInlineNodes(strong, strongText, allowLinks);
+        parent.appendChild(strong);
+      } else if (emText !== undefined) {
+        const em = document.createElement("em");
+        appendInlineNodes(em, emText, allowLinks);
+        parent.appendChild(em);
+      }
+    }
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < text.length) {
+    parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+  }
+}
+
+function renderMarkdownPreviewNodes(raw, allowLinks) {
+  const paragraphs = String(raw || "")
+    .split(/\n{2,}/)
+    .filter((p) => p.trim() !== "");
   if (paragraphs.length === 0) {
-    return '<p class="textMuted">Sin contenido.</p>';
+    const empty = document.createElement("p");
+    empty.className = "textMuted";
+    empty.textContent = "Sin contenido.";
+    return [empty];
   }
 
-  return paragraphs
-    .map((block) => {
-      let html = block
-        .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
-        .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
-
-      if (allowLinks) {
-        html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, text, url) => {
-          return `<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`;
-        });
-      }
-
-      return `<p>${html.replace(/\n/g, "<br />")}</p>`;
-    })
-    .join("");
+  return paragraphs.map((block) => {
+    const p = document.createElement("p");
+    const lines = block.split("\n");
+    lines.forEach((line, idx) => {
+      if (idx > 0) p.appendChild(document.createElement("br"));
+      appendInlineNodes(p, line, allowLinks);
+    });
+    return p;
+  });
 }
 
 function wrapSelection(textarea, prefix, suffix, placeholder) {
@@ -35,7 +80,11 @@ function wrapSelection(textarea, prefix, suffix, placeholder) {
   const end = textarea.selectionEnd ?? textarea.value.length;
   const selected = textarea.value.slice(start, end) || placeholder;
   const next =
-    textarea.value.slice(0, start) + prefix + selected + suffix + textarea.value.slice(end);
+    textarea.value.slice(0, start) +
+    prefix +
+    selected +
+    suffix +
+    textarea.value.slice(end);
   textarea.value = next;
   textarea.focus();
   const cursorStart = start + prefix.length;
@@ -73,13 +122,19 @@ export function createMarkdownField({
   const boldBtn = document.createElement("button");
   boldBtn.type = "button";
   boldBtn.className = "btn btnSm";
-  boldBtn.innerHTML = "<strong>B</strong>";
+  const boldLabel = document.createElement("strong");
+  boldLabel.textContent = "B";
+  boldBtn.appendChild(boldLabel);
+  boldBtn.setAttribute("aria-label", "Negrita");
   boldBtn.title = "Negrita (**texto**)";
 
   const italicBtn = document.createElement("button");
   italicBtn.type = "button";
   italicBtn.className = "btn btnSm";
-  italicBtn.innerHTML = "<em>I</em>";
+  const italicLabel = document.createElement("em");
+  italicLabel.textContent = "I";
+  italicBtn.appendChild(italicLabel);
+  italicBtn.setAttribute("aria-label", "Cursiva");
   italicBtn.title = "Cursiva (*texto*)";
 
   toolsLeft.append(boldBtn, italicBtn);
@@ -90,6 +145,7 @@ export function createMarkdownField({
     linkBtn.type = "button";
     linkBtn.className = "btn btnSm";
     linkBtn.textContent = "Enlace";
+    linkBtn.setAttribute("aria-label", "Insertar enlace");
     linkBtn.title = "Insertar enlace ([texto](url))";
     toolsLeft.appendChild(linkBtn);
   }
@@ -114,8 +170,12 @@ export function createMarkdownField({
 
   let isPreview = false;
 
-  boldBtn.addEventListener("click", () => wrapSelection(textarea, "**", "**", "texto"));
-  italicBtn.addEventListener("click", () => wrapSelection(textarea, "*", "*", "texto"));
+  boldBtn.addEventListener("click", () =>
+    wrapSelection(textarea, "**", "**", "texto"),
+  );
+  italicBtn.addEventListener("click", () =>
+    wrapSelection(textarea, "*", "*", "texto"),
+  );
   if (linkBtn) {
     linkBtn.addEventListener("click", () => {
       const url = window.prompt("URL del enlace (https://...):", "https://");
@@ -127,7 +187,9 @@ export function createMarkdownField({
   previewBtn.addEventListener("click", () => {
     isPreview = !isPreview;
     if (isPreview) {
-      preview.innerHTML = renderMarkdownPreview(textarea.value, allowLinks);
+      preview.replaceChildren(
+        ...renderMarkdownPreviewNodes(textarea.value, allowLinks),
+      );
       textarea.hidden = true;
       preview.hidden = false;
       previewBtn.textContent = "Editar";
@@ -150,7 +212,11 @@ export function createMarkdownField({
     getValue: () => textarea.value,
     setValue: (nextVal) => {
       textarea.value = nextVal || "";
-      if (isPreview) preview.innerHTML = renderMarkdownPreview(textarea.value, allowLinks);
+      if (isPreview) {
+        preview.replaceChildren(
+          ...renderMarkdownPreviewNodes(textarea.value, allowLinks),
+        );
+      }
     },
   };
 }

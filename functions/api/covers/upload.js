@@ -12,7 +12,10 @@ function sanitizeSegment(val) {
 export async function onRequestPost(context) {
   const { env, request } = context;
   if (!env.IMG_BUCKET) {
-    throw new HttpError("Falta el binding R2 IMG_BUCKET en Cloudflare Pages.", 500);
+    throw new HttpError(
+      "Falta el binding R2 IMG_BUCKET en Cloudflare Pages.",
+      500,
+    );
   }
 
   const cfg = getGitHubConfig(env);
@@ -20,7 +23,12 @@ export async function onRequestPost(context) {
   const file = form.get("file");
   const novelId = padNovelId(form.get("novelId"));
   const scanSlug = sanitizeSegment(form.get("scanSlug"));
-  const fileName = sanitizeSegment(String(form.get("fileName") || "").replace(/\.(avif|jpg|jpeg|png|webp)$/i, ""));
+  const fileName = sanitizeSegment(
+    String(form.get("fileName") || "").replace(
+      /\.(avif|jpg|jpeg|png|webp)$/i,
+      "",
+    ),
+  );
 
   if (!file || typeof file.arrayBuffer !== "function") {
     throw new HttpError("Debes adjuntar un archivo de imagen.", 400);

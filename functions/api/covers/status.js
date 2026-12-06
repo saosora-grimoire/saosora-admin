@@ -3,7 +3,10 @@ import { jsonResponse, HttpError } from "../../lib/http.js";
 export async function onRequestGet(context) {
   const { env, request } = context;
   if (!env.IMG_BUCKET) {
-    throw new HttpError("Falta el binding R2 IMG_BUCKET en Cloudflare Pages.", 500);
+    throw new HttpError(
+      "Falta el binding R2 IMG_BUCKET en Cloudflare Pages.",
+      500,
+    );
   }
 
   const url = new URL(request.url);

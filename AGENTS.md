@@ -17,7 +17,8 @@ Panel de administración ligero para gestionar el contenido de **Saosora Grimoir
 │   ├── lib/
 │   │   ├── http.js                  # Respuestas JSON, parseo seguro y clase HttpError
 │   │   ├── github.js                # Cliente REST y GraphQL de GitHub + dispatch de Actions
-│   │   └── markdown.js              # Parseo/serialización YAML compatible con Hugo
+│   │   ├── markdown.js              # Parseo/serialización YAML compatible con Hugo
+│   │   └── r2.js                    # Renombrado de prefijos en R2 y reescritura de rutas de portada
 │   └── api/
 │       ├── me.js                    # Sesión autenticada y configuración pública
 │       ├── donations.js             # GET / PUT de content/donaciones/_index.md
@@ -35,7 +36,7 @@ Panel de administración ligero para gestionar el contenido de **Saosora Grimoir
 │       ├── theme.js                 # Controlador síncrono dark/light
 │       ├── api.js                   # Cliente fetch para /api/*
 │       ├── app.js                   # Registro modular de paneles (PANEL_REGISTRY)
-│       ├── components/              # markdownField.js y coverUploader.js
+│       ├── components/              # formField.js, markdownField.js y coverUploader.js
 │       └── panels/                  # novels.js y donations.js
 ├── scripts/
 │   └── process-cover.mjs            # Pipeline sharp (sRGB, width 700, .raw() -> AVIF + MozJPEG)
@@ -72,6 +73,7 @@ Panel de administración ligero para gestionar el contenido de **Saosora Grimoir
    - Sube ambos archivos a la raíz del bucket `img`: `<id>/<scanSlug>/<nombreArchivo>.avif` (`Content-Type: image/avif`) y `.jpg` (`Content-Type: image/jpeg`).
    - Elimina `_tmp/<uuid>` en el bloque `finally`.
 3. El frontend consulta `GET /api/covers/status` hasta confirmar que `.avif` y `.jpg` existen en R2.
+4. Al guardar una novela (`POST /api/novels` o `PUT /api/novels/:slug`) con `r2Renames`, `functions/lib/r2.js` mueve los objetos en `IMG_BUCKET` de `<id>/<from>/` a `<id>/<to>/` (usando prefijo temporal `_tmp/rename-<uuid>/` si hay solapamiento de slugs) y reescribe las rutas `portada`.
 
 ---
 
@@ -82,24 +84,24 @@ Panel de administración ligero para gestionar el contenido de **Saosora Grimoir
 - **Build command:** `npm ci --omit=dev` (instala únicamente `jose` y `js-yaml` para Pages Functions, omitiendo `sharp` y `@aws-sdk/client-s3`).
 - **Build output directory:** `public`.
 
-| Nombre | Tipo | Descripción |
-| ------ | ---- | ----------- |
-| `GITHUB_TOKEN` | Secret | Fine-grained PAT con `Contents: Read & Write` en `saosora-grimoire` y `Actions: Read & Write` + `Contents: Read` en `saosora-admin`. |
-| `CF_ACCESS_TEAM_DOMAIN` | Text | Dominio de tu equipo en Cloudflare Zero Trust (ej. `tu-equipo.cloudflareaccess.com`). |
-| `CF_ACCESS_AUD` | Text | Application Audience (AUD) Tag de la aplicación en Cloudflare Access. |
-| `GITHUB_AUTHORS_MAP` | Text | JSON opcional que mapea correos a nombres de commit (ej. `{"a@mail.com":"Saosora","b@mail.com":"Editor"}`). |
-| `ALLOWED_EMAILS` | Text | Lista separada por comas de los 2 correos autorizados (defensa en profundidad). |
-| `COVERS_BASE_URL` | Text | URL pública del bucket R2 (`https://img.saosoragrimoire.com`). |
-| `GITHUB_CONTENT_OWNER` / `_REPO` / `_BRANCH` | Text | Opcionales (por defecto `saosora-grimoire`, `saosora-grimoire`, `main`). |
-| `GITHUB_ADMIN_OWNER` / `_REPO` / `_BRANCH` | Text | Opcionales (por defecto `saosora-grimoire`, `saosora-admin`, `main`). |
+| Nombre                                       | Tipo   | Descripción                                                                                                                          |
+| -------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `GITHUB_TOKEN`                               | Secret | Fine-grained PAT con `Contents: Read & Write` en `saosora-grimoire` y `Actions: Read & Write` + `Contents: Read` en `saosora-admin`. |
+| `CF_ACCESS_TEAM_DOMAIN`                      | Text   | Dominio de tu equipo en Cloudflare Zero Trust (ej. `tu-equipo.cloudflareaccess.com`).                                                |
+| `CF_ACCESS_AUD`                              | Text   | Application Audience (AUD) Tag de la aplicación en Cloudflare Access.                                                                |
+| `GITHUB_AUTHORS_MAP`                         | Text   | JSON opcional que mapea correos a nombres de commit (ej. `{"a@mail.com":"Saosora","b@mail.com":"Editor"}`).                          |
+| `ALLOWED_EMAILS`                             | Text   | Lista separada por comas de los 2 correos autorizados (defensa en profundidad).                                                      |
+| `COVERS_BASE_URL`                            | Text   | URL pública del bucket R2 (`https://img.saosoragrimoire.com`).                                                                       |
+| `GITHUB_CONTENT_OWNER` / `_REPO` / `_BRANCH` | Text   | Opcionales (por defecto `saosora-grimoire`, `saosora-grimoire`, `main`).                                                             |
+| `GITHUB_ADMIN_OWNER` / `_REPO` / `_BRANCH`   | Text   | Opcionales (por defecto `saosora-grimoire`, `saosora-admin`, `main`).                                                                |
 
 Además, en **Settings → Functions → R2 bucket bindings**, enlazar `IMG_BUCKET` al bucket `img`.
 
 ### En GitHub Actions (`saosora-admin` → Settings → Secrets and variables → Actions)
 
-| Nombre | Tipo | Descripción |
-| ------ | ---- | ----------- |
-| `R2_ACCOUNT_ID` | Secret | Account ID de Cloudflare. |
-| `R2_ACCESS_KEY_ID` | Secret | Access Key ID de un token S3 de R2 con permisos de lectura/escritura sobre el bucket `img`. |
-| `R2_SECRET_ACCESS_KEY` | Secret | Secret Access Key del mismo token S3 de R2. |
-| `R2_BUCKET_NAME` | Variable | Opcional; por defecto `img`. |
+| Nombre                 | Tipo     | Descripción                                                                                 |
+| ---------------------- | -------- | ------------------------------------------------------------------------------------------- |
+| `R2_ACCOUNT_ID`        | Secret   | Account ID de Cloudflare.                                                                   |
+| `R2_ACCESS_KEY_ID`     | Secret   | Access Key ID de un token S3 de R2 con permisos de lectura/escritura sobre el bucket `img`. |
+| `R2_SECRET_ACCESS_KEY` | Secret   | Secret Access Key del mismo token S3 de R2.                                                 |
+| `R2_BUCKET_NAME`       | Variable | Opcional; por defecto `img`.                                                                |

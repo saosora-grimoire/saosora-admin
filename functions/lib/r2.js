@@ -21,7 +21,9 @@ export function normalizeR2Renames(renames) {
 }
 
 export function rewriteCoverPathForRenames(portada, renames) {
-  const clean = String(portada || "").trim().replace(/^\/+/, "");
+  const clean = String(portada || "")
+    .trim()
+    .replace(/^\/+/, "");
   if (!clean) return clean;
   for (const { from, to } of normalizeR2Renames(renames)) {
     const prefix = `${from}/`;
@@ -82,17 +84,27 @@ export async function renameScanSlugsInR2(bucket, rawNovelId, rawRenames) {
   }
 
   if (!bucket) {
-    throw new HttpError("Falta el binding R2 IMG_BUCKET en Cloudflare Pages.", 500);
+    throw new HttpError(
+      "Falta el binding R2 IMG_BUCKET en Cloudflare Pages.",
+      500,
+    );
   }
 
   const hasOverlap = renames.some((r, idx) =>
-    renames.some((other, oIdx) => idx !== oIdx && (r.to === other.from || r.from === other.to)),
+    renames.some(
+      (other, oIdx) =>
+        idx !== oIdx && (r.to === other.from || r.from === other.to),
+    ),
   );
 
   let moved = 0;
   if (!hasOverlap) {
     for (const { from, to } of renames) {
-      moved += await copyAndDeletePrefix(bucket, `${novelId}/${from}/`, `${novelId}/${to}/`);
+      moved += await copyAndDeletePrefix(
+        bucket,
+        `${novelId}/${from}/`,
+        `${novelId}/${to}/`,
+      );
     }
     return { moved, renames };
   }
@@ -102,7 +114,11 @@ export async function renameScanSlugsInR2(bucket, rawNovelId, rawRenames) {
   for (let i = 0; i < renames.length; i += 1) {
     const { from, to } = renames[i];
     const tmpPrefix = `${stageId}/${i}/`;
-    const count = await copyAndDeletePrefix(bucket, `${novelId}/${from}/`, tmpPrefix);
+    const count = await copyAndDeletePrefix(
+      bucket,
+      `${novelId}/${from}/`,
+      tmpPrefix,
+    );
     if (count > 0) {
       staged.push({ tmpPrefix, toPrefix: `${novelId}/${to}/` });
     }

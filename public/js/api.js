@@ -2,7 +2,9 @@ async function apiFetch(url, options = {}) {
   const res = await fetch(url, {
     ...options,
     headers: {
-      ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+      ...(options.body instanceof FormData
+        ? {}
+        : { "Content-Type": "application/json" }),
       ...(options.headers || {}),
     },
   });
@@ -31,15 +33,28 @@ export const api = {
   createNovel: (payload) =>
     apiFetch("/api/novels", { method: "POST", body: JSON.stringify(payload) }),
   updateNovel: (slug, payload) =>
-    apiFetch(`/api/novels/${encodeURIComponent(slug)}`, { method: "PUT", body: JSON.stringify(payload) }),
+    apiFetch(`/api/novels/${encodeURIComponent(slug)}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
   listCovers: (id) => apiFetch(`/api/covers/${encodeURIComponent(id)}`),
-  uploadCover: (formData) =>
-    apiFetch("/api/covers/upload", { method: "POST", body: formData }),
-  checkCoverStatus: (baseKey, tmpKey) =>
-    apiFetch(
-      `/api/covers/status?baseKey=${encodeURIComponent(baseKey)}&tmpKey=${encodeURIComponent(tmpKey || "")}`,
-    ),
+  uploadCover: (formData, options = {}) =>
+    apiFetch("/api/covers/upload", {
+      ...options,
+      method: "POST",
+      body: formData,
+    }),
+  checkCoverStatus: (baseKey, tmpKey, options = {}) => {
+    const params = new URLSearchParams({
+      baseKey: baseKey || "",
+      tmpKey: tmpKey || "",
+    });
+    return apiFetch(`/api/covers/status?${params.toString()}`, options);
+  },
   getDonations: () => apiFetch("/api/donations"),
   updateDonations: (payload) =>
-    apiFetch("/api/donations", { method: "PUT", body: JSON.stringify(payload) }),
+    apiFetch("/api/donations", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
 };

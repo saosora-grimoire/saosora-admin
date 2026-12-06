@@ -43,24 +43,52 @@
     --colorAccentHover: light-dark(#0052a3, #70b7ff);
     --colorAccentActive: light-dark(#004080, #2e8ef5);
     --colorAccentSoft: light-dark(rgb(0 102 204 / 0.1), rgb(77 163 255 / 0.15));
-    --colorAccentBorder: light-dark(rgb(0 102 204 / 0.25), rgb(77 163 255 / 0.32));
+    --colorAccentBorder: light-dark(
+      rgb(0 102 204 / 0.25),
+      rgb(77 163 255 / 0.32)
+    );
     --colorOnAccent: light-dark(#ffffff, #061324);
 
     --colorSuccess: light-dark(#15803d, #4ade80);
-    --colorSuccessSoft: light-dark(rgb(21 128 61 / 0.11), rgb(74 222 128 / 0.16));
-    --colorSuccessBorder: light-dark(rgb(21 128 61 / 0.32), rgb(74 222 128 / 0.38));
+    --colorSuccessSoft: light-dark(
+      rgb(21 128 61 / 0.11),
+      rgb(74 222 128 / 0.16)
+    );
+    --colorSuccessBorder: light-dark(
+      rgb(21 128 61 / 0.32),
+      rgb(74 222 128 / 0.38)
+    );
 
     --colorWarning: light-dark(#b45309, #fbbf24);
     --colorWarningSoft: light-dark(rgb(180 83 9 / 0.1), rgb(251 191 36 / 0.16));
-    --colorWarningBorder: light-dark(rgb(180 83 9 / 0.3), rgb(251 191 36 / 0.35));
+    --colorWarningBorder: light-dark(
+      rgb(180 83 9 / 0.3),
+      rgb(251 191 36 / 0.35)
+    );
 
     --colorDanger: light-dark(#b91c1c, #f87171);
-    --colorDangerSoft: light-dark(rgb(185 28 28 / 0.11), rgb(248 113 113 / 0.16));
-    --colorDangerBorder: light-dark(rgb(185 28 28 / 0.32), rgb(248 113 113 / 0.38));
+    --colorDangerSoft: light-dark(
+      rgb(185 28 28 / 0.11),
+      rgb(248 113 113 / 0.16)
+    );
+    --colorDangerBorder: light-dark(
+      rgb(185 28 28 / 0.32),
+      rgb(248 113 113 / 0.38)
+    );
 
     --colorPatreon: light-dark(#c6202f, #ff7a85);
-    --colorPatreonSoft: light-dark(rgb(255 66 77 / 0.11), rgb(255 92 102 / 0.16));
-    --colorPatreonBorder: light-dark(rgb(198 32 47 / 0.32), rgb(255 122 133 / 0.38));
+    --colorPatreonSoft: light-dark(
+      rgb(255 66 77 / 0.11),
+      rgb(255 92 102 / 0.16)
+    );
+    --colorPatreonHoverBg: light-dark(
+      rgb(255 66 77 / 0.17),
+      rgb(255 92 102 / 0.24)
+    );
+    --colorPatreonBorder: light-dark(
+      rgb(198 32 47 / 0.32),
+      rgb(255 122 133 / 0.38)
+    );
 
     --bgCanvas: light-dark(#f5f5f7, #0b0d11);
     --bgSurface: light-dark(#ffffff, #14171f);
@@ -78,19 +106,49 @@
     --glassSaturate: 180%;
     --glassBg: light-dark(rgb(255 255 255 / 0.72), rgb(22 25 34 / 0.72));
     --glassBgStrong: light-dark(rgb(255 255 255 / 0.86), rgb(24 28 38 / 0.86));
-    --glassOuterBorder: light-dark(rgb(15 23 42 / 0.09), rgb(255 255 255 / 0.1));
-    --glassHighlight: light-dark(inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.14));
+    --glassBorder: light-dark(rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.14));
+    --glassOuterBorder: light-dark(
+      rgb(15 23 42 / 0.09),
+      rgb(255 255 255 / 0.1)
+    );
+    --glassHighlight: light-dark(
+      inset 0 1px 0 rgb(255 255 255 / 0.9),
+      inset 0 1px 0 rgb(255 255 255 / 0.14)
+    );
 
     --textPrimary: light-dark(#111318, #f3f5f8);
     --textSecondary: light-dark(#4b5262, #a8b0c0);
     --textTertiary: light-dark(#677084, #7e8799);
+    --textInverse: light-dark(#ffffff, #111318);
+    --textLink: var(--colorAccent);
 
-    --shadowXs: light-dark(0 1px 2px rgb(15 23 42 / 0.05), 0 1px 2px rgb(0 0 0 / 0.35));
-    --shadowSm: light-dark(0 2px 8px rgb(15 23 42 / 0.06), 0 2px 10px rgb(0 0 0 / 0.4));
-    --shadowMd: light-dark(0 8px 24px rgb(15 23 42 / 0.08), 0 10px 28px rgb(0 0 0 / 0.48));
-    --shadowGlass: light-dark(0 6px 24px rgb(15 23 42 / 0.07), 0 10px 28px rgb(0 0 0 / 0.44));
+    --shadowXs: light-dark(
+      0 1px 2px rgb(15 23 42 / 0.05),
+      0 1px 2px rgb(0 0 0 / 0.35)
+    );
+    --shadowSm: light-dark(
+      0 2px 8px rgb(15 23 42 / 0.06),
+      0 2px 10px rgb(0 0 0 / 0.4)
+    );
+    --shadowMd: light-dark(
+      0 8px 24px rgb(15 23 42 / 0.08),
+      0 10px 28px rgb(0 0 0 / 0.48)
+    );
+    --shadowLg: light-dark(
+      0 18px 42px rgb(15 23 42 / 0.12),
+      0 20px 48px rgb(0 0 0 / 0.58)
+    );
+    --shadowGlass: light-dark(
+      0 6px 24px rgb(15 23 42 / 0.07),
+      0 10px 28px rgb(0 0 0 / 0.44)
+    );
+    --shadowFloating: light-dark(
+      0 12px 32px rgb(15 23 42 / 0.12),
+      0 14px 36px rgb(0 0 0 / 0.56)
+    );
 
-    --fontSans: "Inter", system-ui, -apple-system, sans-serif;
+    --fontSans: "Inter", system-ui, sans-serif;
+    --fontDisplay: "Inter", system-ui, sans-serif;
     --fontMono: "Geist Mono", ui-monospace, monospace;
 
     --textXs: 0.75rem;
@@ -98,12 +156,25 @@
     --textBase: 1rem;
     --textLg: 1.125rem;
     --textXl: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
-    --text2xl: clamp(1.5rem, 1.3rem + 1vw, 2rem);
+    --text2xl: clamp(1.5rem, 1.3rem + 1vw, 2.125rem);
+    --text3xl: clamp(2rem, 1.6rem + 1.8vw, 3rem);
+
+    --leadingTight: 1.12;
+    --leadingSnug: 1.3;
+    --leadingNormal: 1.55;
+    --leadingRelaxed: 1.7;
+
+    --trackingDisplay: -0.025em;
+    --trackingHeading: -0.015em;
+    --trackingBody: 0em;
+    --trackingUi: 0.005em;
+    --trackingLabel: 0.04em;
 
     --radiusXs: 0.375rem;
     --radiusSm: 0.625rem;
     --radiusMd: 0.875rem;
     --radiusLg: 1.25rem;
+    --radiusXl: 1.75rem;
     --radiusFull: 9999px;
 
     --space1: 0.25rem;
@@ -112,16 +183,34 @@
     --space4: 1rem;
     --space5: 1.5rem;
     --space6: 2rem;
+    --space7: 3rem;
+    --space8: 4rem;
+    --space9: 6rem;
 
-    --containerMax: 78rem;
-    --gutter: clamp(0.625rem, 3vw, 2rem);
+    --containerMax: 75rem;
+    --containerNarrow: 52rem;
+    --proseMax: 65ch;
+    --gutter: clamp(1rem, 3vw, 2rem);
     --navHeight: 3.5rem;
     --navOffset: clamp(0.625rem, 1.5vw, 1rem);
-    --navClearance: calc(var(--navHeight) + var(--navOffset) * 2 + var(--space4));
+    --navClearance: calc(
+      var(--navHeight) + var(--navOffset) * 2 + var(--space4)
+    );
+    --zFloating: 90;
+    --zHeader: 100;
+    --zPopover: 200;
+    --zToast: 300;
 
     --easeOut: cubic-bezier(0.23, 1, 0.32, 1);
+    --easeInOut: cubic-bezier(0.77, 0, 0.175, 1);
+    --easeDrawer: cubic-bezier(0.32, 0.72, 0, 1);
     --durationPress: 120ms;
     --durationFast: 180ms;
+    --durationNormal: 240ms;
+    --durationSlow: 350ms;
+
+    --scrollbarTrack: light-dark(#e5e5ea, #171a22);
+    --scrollbarThumb: light-dark(#8e8e93, #636978);
   }
 
   :root[data-theme="light"] {
@@ -138,6 +227,16 @@
       --glassSaturate: 100%;
       --glassBg: var(--bgElevated);
       --glassBgStrong: var(--bgElevated);
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    :root {
+      --glassBg: var(--bgElevated);
+      --glassBgStrong: var(--bgElevated);
+      --borderSubtle: var(--borderStrong);
+      --borderDefault: var(--borderStrong);
+      --glassOuterBorder: var(--borderStrong);
     }
   }
 }
@@ -176,7 +275,7 @@
 
   .siteHeader {
     position: relative;
-    z-index: 100;
+    z-index: var(--zHeader);
     padding-inline: var(--gutter);
     margin-top: var(--navOffset);
   }
@@ -225,7 +324,7 @@
     position: absolute;
     left: -9999px;
     top: var(--space3);
-    z-index: 200;
+    z-index: var(--zPopover);
     padding: var(--space2) var(--space4);
     border-radius: var(--radiusFull);
     background: var(--colorAccent);
@@ -240,7 +339,8 @@
   .glassSurface {
     background: var(--glassBg);
     backdrop-filter: blur(var(--glassBlur)) saturate(var(--glassSaturate));
-    -webkit-backdrop-filter: blur(var(--glassBlur)) saturate(var(--glassSaturate));
+    -webkit-backdrop-filter: blur(var(--glassBlur))
+      saturate(var(--glassSaturate));
     border: 1px solid var(--glassOuterBorder);
     box-shadow: var(--glassHighlight), var(--shadowGlass);
     border-radius: var(--radiusLg);
@@ -249,7 +349,8 @@
   .glassPill {
     background: var(--glassBgStrong);
     backdrop-filter: blur(var(--glassBlur)) saturate(var(--glassSaturate));
-    -webkit-backdrop-filter: blur(var(--glassBlur)) saturate(var(--glassSaturate));
+    -webkit-backdrop-filter: blur(var(--glassBlur))
+      saturate(var(--glassSaturate));
     border: 1px solid var(--glassOuterBorder);
     box-shadow: var(--glassHighlight), var(--shadowGlass);
     border-radius: var(--radiusFull);
@@ -342,7 +443,10 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    transition: background var(--durationFast) var(--easeOut), color var(--durationFast) var(--easeOut);
+    transition:
+      background var(--durationFast) var(--easeOut),
+      color var(--durationFast) var(--easeOut),
+      transform var(--durationPress) var(--easeOut);
   }
 
   @media (min-width: 44rem) {
@@ -358,8 +462,26 @@
     }
   }
 
-  .panelNavBtn:hover {
-    color: var(--textPrimary);
+  @media (hover: hover) and (pointer: fine) {
+    .panelNavBtn:hover {
+      color: var(--textPrimary);
+    }
+  }
+
+  .panelNavBtn:active {
+    transform: scale(0.97);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panelNavBtn {
+      transition:
+        background var(--durationPress) ease-out,
+        color var(--durationPress) ease-out;
+    }
+
+    .panelNavBtn:active {
+      transform: none;
+    }
   }
 
   .panelNavBtn.isActive {
@@ -401,6 +523,15 @@
     transform: scale(0.97);
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .pressable {
+      transition: none;
+    }
+    .pressable:active {
+      transform: none;
+    }
+  }
+
   .iconButton {
     width: 2.35rem;
     height: 2.35rem;
@@ -411,9 +542,26 @@
     display: grid;
     place-items: center;
     cursor: pointer;
+    transition:
+      background var(--durationFast) var(--easeOut),
+      transform var(--durationPress) var(--easeOut);
   }
-  .iconButton:hover {
-    background: var(--bgHover);
+  @media (hover: hover) and (pointer: fine) {
+    .iconButton:hover {
+      background: var(--bgHover);
+    }
+  }
+  .iconButton:active {
+    transform: scale(0.97);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .iconButton {
+      transition: background var(--durationPress) ease-out;
+    }
+    .iconButton:active {
+      transform: none;
+    }
   }
 
   .btn {
@@ -431,14 +579,45 @@
     font-weight: 500;
     cursor: pointer;
     text-decoration: none;
-    transition: background var(--durationFast) var(--easeOut), border-color var(--durationFast) var(--easeOut);
+    transition:
+      background var(--durationFast) var(--easeOut),
+      border-color var(--durationFast) var(--easeOut);
   }
-  .btn:hover:not(:disabled) {
-    background: var(--bgHover);
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover:not(:disabled) {
+      background: var(--bgHover);
+    }
   }
   .btn:disabled {
     opacity: 0.55;
     cursor: not-allowed;
+  }
+
+  .btn[hidden] {
+    display: none;
+  }
+
+  .btn[aria-busy="true"]::before {
+    content: "";
+    width: 0.875em;
+    height: 0.875em;
+    border-radius: var(--radiusFull);
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    flex-shrink: 0;
+    opacity: 0.85;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .btn[aria-busy="true"]::before {
+      animation: btnSpin 0.65s linear infinite;
+    }
+  }
+
+  @keyframes btnSpin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   .btnPrimary {
@@ -446,9 +625,11 @@
     border-color: var(--colorAccent);
     color: var(--colorOnAccent);
   }
-  .btnPrimary:hover:not(:disabled) {
-    background: var(--colorAccentHover);
-    border-color: var(--colorAccentHover);
+  @media (hover: hover) and (pointer: fine) {
+    .btnPrimary:hover:not(:disabled) {
+      background: var(--colorAccentHover);
+      border-color: var(--colorAccentHover);
+    }
   }
 
   .btnDanger {
@@ -694,6 +875,16 @@
     word-break: break-all;
   }
 
+  .coverUploaderProgress {
+    width: 100%;
+    height: 0.375rem;
+    accent-color: var(--colorAccent);
+  }
+
+  .coverUploaderProgress[hidden] {
+    display: none;
+  }
+
   .loadingState {
     padding: var(--space6);
     text-align: center;
@@ -705,7 +896,7 @@
     left: var(--space3);
     right: var(--space3);
     bottom: max(var(--space3), env(safe-area-inset-bottom));
-    z-index: 300;
+    z-index: var(--zToast);
     display: flex;
     flex-direction: column;
     gap: var(--space2);
@@ -731,6 +922,43 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space3);
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      opacity var(--durationNormal) var(--easeOut),
+      transform var(--durationNormal) var(--easeOut);
+  }
+
+  @starting-style {
+    .toast {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
+
+  .toast[data-closing] {
+    opacity: 0;
+    transform: translateY(0.75rem);
+    pointer-events: none;
+    transition-duration: var(--durationFast);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toast {
+      transition: opacity var(--durationFast) ease-out;
+    }
+
+    @starting-style {
+      .toast {
+        opacity: 0;
+        transform: none;
+      }
+    }
+
+    .toast[data-closing] {
+      opacity: 0;
+      transform: none;
+    }
   }
   .toast.isSuccess {
     border-color: var(--colorSuccessBorder);
@@ -769,15 +997,21 @@
   .textMuted {
     color: var(--textTertiary);
   }
+  .textDanger {
+    color: var(--colorDanger);
+  }
   .mono {
     font-family: var(--fontMono);
   }
   .visuallyHidden {
     position: absolute;
+    clip-path: inset(50%);
+    overflow: hidden;
     width: 1px;
     height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
+    margin: -1px;
+    padding: 0;
+    border: 0;
     white-space: nowrap;
   }
 }

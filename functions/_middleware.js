@@ -5,7 +5,9 @@ import { resolveCommitAuthor } from "./lib/github.js";
 const jwksCache = new Map();
 
 function getJwks(teamDomain) {
-  const normalized = teamDomain.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  const normalized = teamDomain
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/+$/, "");
   if (!jwksCache.has(normalized)) {
     const url = new URL(`https://${normalized}/cdn-cgi/access/certs`);
     jwksCache.set(normalized, createRemoteJWKSet(url));
@@ -27,7 +29,10 @@ export async function onRequest(context) {
 
   if (env.CF_ACCESS_TEAM_DOMAIN && env.CF_ACCESS_AUD) {
     if (!jwt) {
-      return errorResponse("Falta token de autenticación de Cloudflare Access.", 401);
+      return errorResponse(
+        "Falta token de autenticación de Cloudflare Access.",
+        401,
+      );
     }
     try {
       const { jwks, issuer } = getJwks(env.CF_ACCESS_TEAM_DOMAIN);
@@ -35,12 +40,21 @@ export async function onRequest(context) {
         issuer,
         audience: env.CF_ACCESS_AUD,
       });
-      email = String(payload.email || "").trim().toLowerCase();
+      email = String(payload.email || "")
+        .trim()
+        .toLowerCase();
       if (!email) {
-        return errorResponse("El token de Cloudflare Access no contiene email.", 401);
+        return errorResponse(
+          "El token de Cloudflare Access no contiene email.",
+          401,
+        );
       }
     } catch (err) {
-      return errorResponse("Token de Cloudflare Access inválido o expirado.", 401, err.message);
+      return errorResponse(
+        "Token de Cloudflare Access inválido o expirado.",
+        401,
+        err.message,
+      );
     }
   } else if (env.DEV_USER_EMAIL) {
     email = String(env.DEV_USER_EMAIL).trim().toLowerCase();
@@ -58,7 +72,10 @@ export async function onRequest(context) {
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean);
     if (allowed.length > 0 && !allowed.includes(email)) {
-      return errorResponse("Usuario no autorizado para operar este panel.", 403);
+      return errorResponse(
+        "Usuario no autorizado para operar este panel.",
+        403,
+      );
     }
   }
 
@@ -73,6 +90,10 @@ export async function onRequest(context) {
     return await context.next();
   } catch (err) {
     const status = Number.isInteger(err?.status) ? err.status : 500;
-    return errorResponse(err?.message || "Error interno del servidor.", status, err?.details);
+    return errorResponse(
+      err?.message || "Error interno del servidor.",
+      status,
+      err?.details,
+    );
   }
 }

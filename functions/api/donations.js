@@ -1,6 +1,9 @@
 import { jsonResponse, parseJsonBody, HttpError } from "../lib/http.js";
 import { getGitHubConfig, getRepoFile, putRepoFile } from "../lib/github.js";
-import { parseFrontMatter, serializeDonationsMarkdown } from "../lib/markdown.js";
+import {
+  parseFrontMatter,
+  serializeDonationsMarkdown,
+} from "../lib/markdown.js";
 
 const DONATIONS_PATH = "content/donaciones/_index.md";
 
@@ -28,7 +31,9 @@ export async function onRequestGet(context) {
     path: file.path,
     title: normalized.title || "Donaciones",
     description: normalized.description || "",
-    historialDonaciones: Array.isArray(normalized.historialDonaciones) ? normalized.historialDonaciones : [],
+    historialDonaciones: Array.isArray(normalized.historialDonaciones)
+      ? normalized.historialDonaciones
+      : [],
     body,
   });
 }
@@ -38,7 +43,10 @@ export async function onRequestPut(context) {
   const payload = await parseJsonBody(context.request);
 
   if (!payload.sha) {
-    throw new HttpError("Falta el SHA del archivo para evitar sobrescrituras.", 400);
+    throw new HttpError(
+      "Falta el SHA del archivo para evitar sobrescrituras.",
+      400,
+    );
   }
   if (!Array.isArray(payload.historialDonaciones)) {
     throw new HttpError("historialDonaciones debe ser un arreglo.", 400);
@@ -46,7 +54,11 @@ export async function onRequestPut(context) {
 
   const file = await getRepoFile(cfg, DONATIONS_PATH);
   const { data, body } = parseFrontMatter(file.content);
-  const markdown = serializeDonationsMarkdown(data, payload.historialDonaciones, body);
+  const markdown = serializeDonationsMarkdown(
+    data,
+    payload.historialDonaciones,
+    body,
+  );
 
   const result = await putRepoFile(
     cfg,
