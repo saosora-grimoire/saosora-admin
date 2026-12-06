@@ -191,8 +191,11 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     const searchInput = document.createElement("input");
     searchInput.type = "search";
     searchInput.className = "input";
-    searchInput.placeholder = "Buscar por título o ID…";
-    searchInput.setAttribute("aria-label", "Buscar novelas por título o ID");
+    searchInput.placeholder = "Buscar por título, ID, japonés o inglés…";
+    searchInput.setAttribute(
+      "aria-label",
+      "Buscar novelas por título, ID, nombre japonés o nombre inglés",
+    );
     searchInput.value = state.search;
 
     const list = document.createElement("div");
@@ -200,13 +203,15 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
 
     function populateList() {
       list.replaceChildren();
-      const q = state.search.trim().toLowerCase();
+      const q = normalizeSearchText(state.search);
       const filtered = state.novels.filter(
         (n) =>
           !q ||
-          n.title.toLowerCase().includes(q) ||
-          n.slug.toLowerCase().includes(q) ||
-          n.id.includes(q),
+          normalizeSearchText(n.title).includes(q) ||
+          normalizeSearchText(n.slug).includes(q) ||
+          normalizeSearchText(n.id).includes(q) ||
+          normalizeSearchText(n.nombreJapones).includes(q) ||
+          normalizeSearchText(n.nombreIngles).includes(q),
       );
       for (const n of filtered) {
         const btn = document.createElement("button");
@@ -1116,7 +1121,10 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
         renderDownloads(hadFocus ? { type: "addGroup" } : null);
       });
       topRow.append(title, addGroupBtn);
-      downloadsSection.appendChild(topRow);
+      const reorderStatus = document.createElement("p");
+      reorderStatus.className = "visually-hidden";
+      reorderStatus.setAttribute("role", "status");
+      downloadsSection.append(topRow, reorderStatus);
 
       const groupControls = [];
 
@@ -1217,9 +1225,61 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
         groupCard.append(gHeader, r2RenameHint, gActions);
 
         const volumeUploaders = [];
+        const volumeItems = [];
         const getActiveScanSlug = () => getGroupScanSlug(group);
 
-        (group.volumenes || []).forEach((vol, vIdx) => {
+        function syncVolumeOrderButtons() {
+          volumeItems.forEach((item, idx) => {
+            item.moveUpBtn.disabled = idx === 0;
+            item.moveDownBtn.disabled = idx === volumeItems.length - 1;
+          });
+        }
+
+        function moveVolume(vol, delta) {
+          const vols = group.volumenes || [];
+          const idx = vols.indexOf(vol);
+          const targetIdx = idx + delta;
+          if (idx < 0 || targetIdx < 0 || targetIdx >= vols.length) return;
+
+          const currentItem = volumeItems[idx];
+          const otherItem = volumeItems[targetIdx];
+          const clickedBtn =
+            delta < 0 ? currentItem.moveUpBtn : currentItem.moveDownBtn;
+          const fallbackBtn =
+            delta < 0 ? currentItem.moveDownBtn : currentItem.moveUpBtn;
+          const hadFocus = document.activeElement === clickedBtn;
+
+          [vols[idx], vols[targetIdx]] = [vols[targetIdx], vols[idx]];
+          [volumeItems[idx], volumeItems[targetIdx]] = [
+            volumeItems[targetIdx],
+            volumeItems[idx],
+          ];
+          grpCtrl.volDelBtns = volumeItems.map((item) => item.delVolBtn);
+
+          const moveNode =
+            typeof groupCard.moveBefore === "function"
+              ? (node, ref) => groupCard.moveBefore(node, ref)
+              : (node, ref) => groupCard.insertBefore(node, ref);
+
+          if (delta < 0) {
+            moveNode(currentItem.volCard, otherItem.volCard);
+          } else {
+            moveNode(otherItem.volCard, currentItem.volCard);
+          }
+
+          syncVolumeOrderButtons();
+
+          if (hadFocus) {
+            (!clickedBtn.disabled ? clickedBtn : fallbackBtn).focus({
+              preventScroll: true,
+            });
+          }
+
+          const volLabel = `Volumen ${vol.numero ?? ""}${vol.variante ? ` (${vol.variante})` : ""}`;
+          reorderStatus.textContent = `${volLabel} movido a la posición ${targetIdx + 1} de ${vols.length}.`;
+        }
+
+        (group.volumenes || []).forEach((vol) => {
           vol.creditos = vol.creditos || {};
           const volCard = document.createElement("div");
           volCard.className = "volumeCard";
@@ -1237,8 +1297,26 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
           vChevron.setAttribute("aria-hidden", "true");
           vChevron.textContent = isCollapsed ? "▸" : "▾";
           const vTitle = document.createElement("strong");
-          vTitle.textContent = `Volumen ${vol.numero ?? ""}${vol.variante ? ` (${vol.variante})` : ""}`;
+          const getVolLabel = () =>
+            `Volumen ${vol.numero ?? ""}${vol.variante ? ` (${vol.variante})` : ""}`;
+          vTitle.textContent = getVolLabel();
           vToggleBtn.append(vChevron, vTitle);
+
+          const moveUpBtn = document.createElement("button");
+          moveUpBtn.type = "button";
+          moveUpBtn.className = "btn btnSm volumeMoveBtn";
+          moveUpBtn.textContent = "↑";
+          moveUpBtn.title = "Subir volumen";
+          moveUpBtn.setAttribute("aria-label", `Subir ${getVolLabel()}`);
+          moveUpBtn.addEventListener("click", () => moveVolume(vol, -1));
+
+          const moveDownBtn = document.createElement("button");
+          moveDownBtn.type = "button";
+          moveDownBtn.className = "btn btnSm volumeMoveBtn";
+          moveDownBtn.textContent = "↓";
+          moveDownBtn.title = "Bajar volumen";
+          moveDownBtn.setAttribute("aria-label", `Bajar ${getVolLabel()}`);
+          moveDownBtn.addEventListener("click", () => moveVolume(vol, 1));
 
           const delVolBtn = document.createElement("button");
           delVolBtn.type = "button";
@@ -1246,13 +1324,28 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
           delVolBtn.textContent = "Eliminar";
           delVolBtn.addEventListener("click", () => {
             const hadFocus = document.activeElement === delVolBtn;
-            group.volumenes.splice(vIdx, 1);
+            const currentIdx = group.volumenes.indexOf(vol);
+            if (currentIdx !== -1) group.volumenes.splice(currentIdx, 1);
             renderDownloads(
-              hadFocus ? { type: "deleteVolume", gIdx, vIdx } : null,
+              hadFocus
+                ? { type: "deleteVolume", gIdx, vIdx: Math.max(0, currentIdx) }
+                : null,
             );
           });
           grpCtrl.volDelBtns.push(delVolBtn);
-          vHead.append(vToggleBtn, delVolBtn);
+
+          const vActions = document.createElement("div");
+          vActions.className = "volumeHeaderActions";
+          vActions.append(moveUpBtn, moveDownBtn, delVolBtn);
+          vHead.append(vToggleBtn, vActions);
+
+          volumeItems.push({
+            vol,
+            volCard,
+            moveUpBtn,
+            moveDownBtn,
+            delVolBtn,
+          });
 
           const volBody = document.createElement("div");
           volBody.className = "volumeBody";
@@ -1481,6 +1574,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
           groupCard.appendChild(volCard);
         });
 
+        syncVolumeOrderButtons();
         downloadsSection.appendChild(groupCard);
       });
 
