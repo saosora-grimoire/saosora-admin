@@ -24,6 +24,7 @@ const panelNav = document.getElementById("panelNav");
 const userBadge = document.getElementById("userBadge");
 const repoBadge = document.getElementById("repoBadge");
 const themeToggle = document.getElementById("themeToggle");
+const backToTopBtn = document.getElementById("backToTopBtn");
 const toastRegion = document.getElementById("toastRegion");
 
 const appState = {
@@ -225,6 +226,64 @@ async function navigateTo(panelId) {
 themeToggle.addEventListener("click", () => {
   window.themeController?.toggleTheme();
 });
+
+function initBackToTop() {
+  if (!backToTopBtn) return;
+
+  const prefersReducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  );
+
+  backToTopBtn.addEventListener("click", () => {
+    window.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion.matches ? "auto" : "smooth",
+    });
+    if (document.activeElement === backToTopBtn) {
+      panelRoot.focus({ preventScroll: true });
+    }
+  });
+
+  backToTopBtn.addEventListener("focusout", (event) => {
+    if (event.relatedTarget) return;
+    window.requestAnimationFrame(() => {
+      if (
+        document.activeElement === document.body &&
+        getComputedStyle(backToTopBtn).visibility === "hidden"
+      ) {
+        panelRoot.focus({ preventScroll: true });
+      }
+    });
+  });
+
+  if (!CSS.supports("container-type", "scroll-state")) {
+    const SCROLL_THRESHOLD_PX = 240;
+    let rafPending = false;
+
+    const syncVisibility = () => {
+      rafPending = false;
+      const shouldShow = window.scrollY > SCROLL_THRESHOLD_PX;
+      backToTopBtn.classList.toggle("isVisible", shouldShow);
+      if (!shouldShow && document.activeElement === backToTopBtn) {
+        panelRoot.focus({ preventScroll: true });
+      }
+    };
+
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (rafPending) return;
+        rafPending = true;
+        window.requestAnimationFrame(syncVisibility);
+      },
+      { passive: true },
+    );
+
+    syncVisibility();
+  }
+}
+
+initBackToTop();
 
 window.addEventListener("hashchange", () => {
   const target = window.location.hash.replace(/^#/, "");

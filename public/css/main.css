@@ -309,7 +309,15 @@
 
   .adminMain {
     padding-top: var(--space4);
-    padding-bottom: var(--space6);
+    padding-bottom: calc(
+      var(--space7) + var(--space4) + env(safe-area-inset-bottom)
+    );
+  }
+
+  @supports (container-type: scroll-state) {
+    html {
+      container-type: scroll-state;
+    }
   }
 
   @media (min-width: 44rem) {
@@ -986,6 +994,79 @@
     .stickySaveBar .btnPrimary {
       width: auto;
       min-height: 0;
+    }
+  }
+
+  .backToTopBtn {
+    position: fixed;
+    right: max(var(--gutter), env(safe-area-inset-right));
+    bottom: max(var(--space4), env(safe-area-inset-bottom));
+    z-index: var(--zFloating);
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    color: var(--textPrimary);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    translate: 0 0.75rem;
+    transition:
+      visibility var(--durationNormal),
+      opacity var(--durationNormal) var(--easeOut),
+      translate var(--durationNormal) var(--easeOut),
+      background var(--durationFast) var(--easeOut),
+      border-color var(--durationFast) var(--easeOut),
+      transform var(--durationPress) var(--easeOut);
+  }
+
+  .backToTopBtn.isVisible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    translate: 0 0;
+  }
+
+  @supports (container-type: scroll-state) {
+    @container scroll-state(scrollable: top) {
+      .backToTopBtn {
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
+        translate: 0 0;
+      }
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .backToTopBtn:hover {
+      background: var(--bgElevated);
+      border-color: var(--borderStrong);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .backToTopBtn {
+      translate: none;
+      transition:
+        visibility var(--durationFast),
+        opacity var(--durationFast) ease-out,
+        background var(--durationPress) ease-out,
+        border-color var(--durationPress) ease-out;
+    }
+
+    .backToTopBtn.isVisible {
+      translate: none;
+    }
+
+    @supports (container-type: scroll-state) {
+      @container scroll-state(scrollable: top) {
+        .backToTopBtn {
+          translate: none;
+        }
+      }
     }
   }
 }
