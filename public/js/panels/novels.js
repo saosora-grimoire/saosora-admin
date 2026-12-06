@@ -1443,7 +1443,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
               { idPrefix: "volume-translator" },
             ).group,
             makeTextField(
-              "Grupo crédito (opcional)",
+              "Joints crédito (opcional)",
               vol.creditos.grupo || "",
               (v) => {
                 vol.creditos.grupo = v;
