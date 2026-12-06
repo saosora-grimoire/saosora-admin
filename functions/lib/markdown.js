@@ -99,7 +99,30 @@ export function normalizeNovelPayload(input) {
   if (input.draft === true) doc.draft = true;
 
   doc.id = padNovelId(input.id);
-  doc.nombreJapones = cleanString(input.nombreJapones);
+
+  const nombreCoreano = cleanString(input.nombreCoreano);
+  const nombreChino = cleanString(input.nombreChino);
+  const nombreJapones = cleanString(input.nombreJapones);
+  if (nombreCoreano) {
+    doc.nombreCoreano = nombreCoreano;
+  } else if (nombreChino) {
+    doc.nombreChino = nombreChino;
+  } else if (nombreJapones) {
+    doc.nombreJapones = nombreJapones;
+  } else if (
+    Object.hasOwn(input, "nombreCoreano") &&
+    !Object.hasOwn(input, "nombreJapones")
+  ) {
+    doc.nombreCoreano = "";
+  } else if (
+    Object.hasOwn(input, "nombreChino") &&
+    !Object.hasOwn(input, "nombreJapones")
+  ) {
+    doc.nombreChino = "";
+  } else {
+    doc.nombreJapones = "";
+  }
+
   doc.nombreIngles = cleanString(input.nombreIngles);
   doc.autor = cleanString(input.autor);
   doc.ilustrador = cleanString(input.ilustrador);

@@ -55,6 +55,47 @@ function defaultVolumeCoverName(vol) {
   return `${base}${vol.sufijoPortada || ""}`;
 }
 
+const ORIGINAL_NAME_OPTIONS = [
+  {
+    field: "nombreJapones",
+    originLabel: "Japonesa",
+    nameLabel: "Nombre japonés",
+  },
+  {
+    field: "nombreCoreano",
+    originLabel: "Coreana",
+    nameLabel: "Nombre coreano",
+  },
+  {
+    field: "nombreChino",
+    originLabel: "China",
+    nameLabel: "Nombre chino",
+  },
+];
+
+function resolveOriginalNameField(novel) {
+  for (const opt of ORIGINAL_NAME_OPTIONS) {
+    if (String(novel?.[opt.field] || "").trim()) {
+      return opt.field;
+    }
+  }
+  if (
+    novel &&
+    Object.hasOwn(novel, "nombreCoreano") &&
+    !Object.hasOwn(novel, "nombreJapones")
+  ) {
+    return "nombreCoreano";
+  }
+  if (
+    novel &&
+    Object.hasOwn(novel, "nombreChino") &&
+    !Object.hasOwn(novel, "nombreJapones")
+  ) {
+    return "nombreChino";
+  }
+  return "nombreJapones";
+}
+
 function createEmptyNovel(nextId) {
   const today = new Date().toISOString().slice(0, 10);
   return {
@@ -191,10 +232,10 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     const searchInput = document.createElement("input");
     searchInput.type = "search";
     searchInput.className = "input";
-    searchInput.placeholder = "Buscar por título, ID, japonés o inglés…";
+    searchInput.placeholder = "Buscar por título, ID, original o inglés…";
     searchInput.setAttribute(
       "aria-label",
-      "Buscar novelas por título, ID, nombre japonés o nombre inglés",
+      "Buscar novelas por título, ID, nombre original o nombre inglés",
     );
     searchInput.value = state.search;
 
@@ -211,6 +252,8 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
           normalizeSearchText(n.slug).includes(q) ||
           normalizeSearchText(n.id).includes(q) ||
           normalizeSearchText(n.nombreJapones).includes(q) ||
+          normalizeSearchText(n.nombreCoreano).includes(q) ||
+          normalizeSearchText(n.nombreChino).includes(q) ||
           normalizeSearchText(n.nombreIngles).includes(q),
       );
       for (const n of filtered) {
@@ -421,16 +464,53 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     });
     basicGrid.appendChild(idField.group);
 
+    let activeOriginField = resolveOriginalNameField(novel);
+    const getOriginOption = (field) =>
+      ORIGINAL_NAME_OPTIONS.find((opt) => opt.field === field) ||
+      ORIGINAL_NAME_OPTIONS[0];
+
+    const originSelect = document.createElement("select");
+    originSelect.className = "select";
+    for (const opt of ORIGINAL_NAME_OPTIONS) {
+      const optionEl = document.createElement("option");
+      optionEl.value = opt.field;
+      optionEl.textContent = opt.originLabel;
+      originSelect.appendChild(optionEl);
+    }
+    originSelect.value = activeOriginField;
     basicGrid.appendChild(
-      makeTextField(
-        "Nombre japonés",
-        novel.nombreJapones,
-        (v) => {
-          novel.nombreJapones = v;
-        },
-        { idPrefix: "novel-title-ja" },
-      ).group,
+      createFieldGroup(
+        "Origen de la novela",
+        originSelect,
+        createFieldId("novel-origin"),
+      ),
     );
+
+    const originalNameField = makeTextField(
+      getOriginOption(activeOriginField).nameLabel,
+      novel[activeOriginField],
+      (v) => {
+        novel[activeOriginField] = v;
+      },
+      { idPrefix: "novel-title-origin" },
+    );
+    const originalNameLabel = originalNameField.group.querySelector("label");
+
+    originSelect.addEventListener("change", () => {
+      const nextField = originSelect.value;
+      const currentValue = originalNameField.input.value;
+      for (const opt of ORIGINAL_NAME_OPTIONS) {
+        delete novel[opt.field];
+      }
+      activeOriginField = nextField;
+      novel[activeOriginField] = currentValue;
+      if (originalNameLabel) {
+        originalNameLabel.textContent =
+          getOriginOption(activeOriginField).nameLabel;
+      }
+    });
+
+    basicGrid.appendChild(originalNameField.group);
     basicGrid.appendChild(
       makeTextField(
         "Nombre inglés",
