@@ -1,4 +1,4 @@
-import { api } from "../api.js?v=1.4";
+import { api } from "../api.js?v=1.5";
 import { createMarkdownField } from "../components/markdownField.js?v=1.6";
 import { createCoverUploader } from "../components/coverUploader.js?v=1.3";
 import {
@@ -13,6 +13,12 @@ function slugify(text) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+function padNovelId(rawId) {
+  const digits = String(rawId ?? "").replace(/\D/g, "");
+  if (!digits) return "000";
+  return digits.slice(-3).padStart(3, "0");
 }
 
 function normalizeSearchText(text) {
@@ -390,6 +396,67 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
     editorContainer.appendChild(form);
 
     // Basic metadata
+    const duplicateAlert = document.createElement("div");
+    duplicateAlert.className = "duplicateAlert";
+    duplicateAlert.setAttribute("role", "alert");
+    duplicateAlert.hidden = true;
+    form.appendChild(duplicateAlert);
+
+    const findNewNovelConflict = (rawSlug, rawId) => {
+      if (!state.isNew) return null;
+      const targetSlug = slugify(rawSlug);
+      if (targetSlug) {
+        const existingBySlug = state.novels.find(
+          (n) => n.slug.toLowerCase() === targetSlug.toLowerCase(),
+        );
+        if (existingBySlug) {
+          return {
+            type: "slug",
+            novel: existingBySlug,
+            message: `Ya existe una novela con el archivo "${existingBySlug.slug}.md" (${existingBySlug.title}, ID ${existingBySlug.id}). Ábrela para editarla o cambia el slug.`,
+          };
+        }
+      }
+
+      const normalizedId = padNovelId(rawId);
+      if (normalizedId !== "000") {
+        const existingById = state.novels.find((n) => n.id === normalizedId);
+        if (existingById) {
+          return {
+            type: "id",
+            novel: existingById,
+            message: `El ID "${normalizedId}" ya está en uso por "${existingById.title}" (${existingById.slug}.md). Usa otro ID o edita esa novela.`,
+          };
+        }
+      }
+      return null;
+    };
+
+    const syncDuplicateAlert = () => {
+      const conflict = findNewNovelConflict(
+        state.selectedSlug || novel.title,
+        novel.id,
+      );
+      if (!conflict) {
+        duplicateAlert.hidden = true;
+        duplicateAlert.replaceChildren();
+        return;
+      }
+
+      const msg = document.createElement("p");
+      msg.className = "duplicateAlertText";
+      msg.textContent = conflict.message;
+
+      const openBtn = document.createElement("button");
+      openBtn.type = "button";
+      openBtn.className = "btn btnSm";
+      openBtn.textContent = "Abrir novela existente";
+      openBtn.addEventListener("click", () => openNovel(conflict.novel.slug));
+
+      duplicateAlert.replaceChildren(msg, openBtn);
+      duplicateAlert.hidden = false;
+    };
+
     const basicGrid = document.createElement("div");
     basicGrid.className = "formGrid2";
 
@@ -427,6 +494,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
           state.selectedSlug = slugify(v);
           slugFieldObj.input.value = state.selectedSlug;
         }
+        syncDuplicateAlert();
       },
       { required: true, idPrefix: "novel-title" },
     );
@@ -439,6 +507,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
         (v) => {
           slugManual = true;
           state.selectedSlug = slugify(v);
+          syncDuplicateAlert();
         },
         {
           mono: true,
@@ -455,6 +524,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       novel.id,
       (v) => {
         novel.id = v;
+        syncDuplicateAlert();
       },
       { mono: true, placeholder: "001", required: true, idPrefix: "novel-id" },
     );
@@ -463,6 +533,7 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
       renderCoverSection();
     });
     basicGrid.appendChild(idField.group);
+    syncDuplicateAlert();
 
     let activeOriginField = resolveOriginalNameField(novel);
     const getOriginOption = (field) =>
@@ -1730,8 +1801,20 @@ export async function mountNovelsPanel(root, { coversBaseURL, notify }) {
 
         let r2Moved = 0;
         if (state.isNew) {
+          const targetSlug = slugify(state.selectedSlug || novel.title);
+          if (!targetSlug) {
+            throw new Error(
+              "Define un título o nombre de archivo (slug) válido.",
+            );
+          }
+          const conflict = findNewNovelConflict(targetSlug, novel.id);
+          if (conflict) {
+            syncDuplicateAlert();
+            throw new Error(conflict.message);
+          }
+
           const res = await api.createNovel({
-            slug: state.selectedSlug || slugify(novel.title),
+            slug: targetSlug,
             novel,
             r2Renames,
           });

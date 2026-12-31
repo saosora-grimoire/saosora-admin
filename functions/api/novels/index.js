@@ -134,11 +134,35 @@ export async function onRequestPost(context) {
         }
       : rawNovel;
 
-  if (
-    r2Renames.length > 0 &&
-    padNovelId(novelData.id) !== "000" &&
-    !context.env.IMG_BUCKET
-  ) {
+  const novelId = padNovelId(novelData.id);
+  const existingFiles = await fetchAllNovelsViaGraphQL(cfg);
+  for (const file of existingFiles) {
+    let existingTitle = file.slug;
+    let existingId = "000";
+    try {
+      const { data } = parseFrontMatter(file.text);
+      existingTitle = String(data.title || file.slug);
+      existingId = padNovelId(data.id);
+    } catch {
+      // Ignorar errores de parseo en archivos ajenos
+    }
+
+    if (file.slug.toLowerCase() === slug.toLowerCase()) {
+      throw new HttpError(
+        `Ya existe una novela con el archivo "${file.slug}.md" (${existingTitle}, ID ${existingId}). Ábrela desde la lista para editarla o elige otro slug.`,
+        409,
+      );
+    }
+
+    if (novelId !== "000" && existingId === novelId) {
+      throw new HttpError(
+        `El ID "${novelId}" ya está en uso por "${existingTitle}" (${file.slug}.md). Usa otro ID o edita esa novela.`,
+        409,
+      );
+    }
+  }
+
+  if (r2Renames.length > 0 && novelId !== "000" && !context.env.IMG_BUCKET) {
     throw new HttpError(
       "Falta el binding R2 IMG_BUCKET en Cloudflare Pages.",
       500,
@@ -149,13 +173,29 @@ export async function onRequestPost(context) {
   const filePath = `content/novelas/${slug}.md`;
   const commitMsg = `feat(novelas): crear ${slug}`;
 
-  const result = await putRepoFile(
-    cfg,
-    filePath,
-    markdown,
-    commitMsg,
-    context.data.user,
-  );
+  let result;
+  try {
+    result = await putRepoFile(
+      cfg,
+      filePath,
+      markdown,
+      commitMsg,
+      context.data.user,
+    );
+  } catch (err) {
+    if (
+      err instanceof HttpError &&
+      err.status === 422 &&
+      /"sha"\s+wasn't\s+supplied/i.test(err.message)
+    ) {
+      throw new HttpError(
+        `Ya existe una novela con el archivo "${slug}.md". Ábrela desde la lista para editarla o elige otro slug.`,
+        409,
+        err.details,
+      );
+    }
+    throw err;
+  }
   const r2Result = await renameScanSlugsInR2(
     context.env.IMG_BUCKET,
     novelData.id,

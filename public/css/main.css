@@ -1227,6 +1227,7 @@
     border: 1px solid var(--borderDefault);
     box-shadow: var(--shadowMd);
     font-size: var(--textSm);
+    overflow-wrap: anywhere;
     display: flex;
     align-items: center;
     justify-content: space-between;

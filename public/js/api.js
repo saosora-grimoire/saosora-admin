@@ -1,3 +1,21 @@
+function extractFallbackErrorMessage(text, status) {
+  const raw = String(text || "").trim();
+  if (!raw) {
+    return `Error HTTP ${status}`;
+  }
+  const looksLikeHtml =
+    /^<!doctype\s+html/i.test(raw) ||
+    /^<html[\s>]/i.test(raw) ||
+    /<\/(html|head|body|script)>/i.test(raw);
+  if (looksLikeHtml) {
+    if (status === 401 || status === 403) {
+      return `Sesión expirada o sin acceso (HTTP ${status}). Recarga la página e inicia sesión nuevamente.`;
+    }
+    return `Error del servidor (HTTP ${status}). Intenta nuevamente en unos momentos.`;
+  }
+  return raw.length > 240 ? `${raw.slice(0, 240)}…` : raw;
+}
+
 async function apiFetch(url, options = {}) {
   const res = await fetch(url, {
     ...options,
@@ -14,11 +32,13 @@ async function apiFetch(url, options = {}) {
   try {
     data = text ? JSON.parse(text) : null;
   } catch {
-    data = { error: text };
+    data = { error: extractFallbackErrorMessage(text, res.status) };
   }
 
   if (!res.ok) {
-    const err = new Error(data?.error || `Error HTTP ${res.status}`);
+    const err = new Error(
+      data?.error || extractFallbackErrorMessage(text, res.status),
+    );
     err.status = res.status;
     err.details = data?.details;
     throw err;

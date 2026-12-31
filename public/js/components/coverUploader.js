@@ -1,4 +1,4 @@
-import { api } from "../api.js?v=1.3";
+import { api } from "../api.js?v=1.5";
 import { createFieldId } from "./formField.js?v=1.3";
 
 const MAX_POLL_ATTEMPTS = 30;

@@ -628,6 +628,32 @@
     margin: 0;
   }
 
+  .duplicateAlert {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space3);
+    padding: var(--space3);
+    border-radius: var(--radiusMd);
+    border: 1px solid var(--colorDangerBorder);
+    background: var(--colorDangerSoft);
+    color: var(--colorDanger);
+  }
+
+  .duplicateAlert[hidden] {
+    display: none;
+  }
+
+  .duplicateAlertText {
+    flex: 1 1 16rem;
+    min-width: 0;
+    font-size: var(--textSm);
+    font-weight: 500;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
   .sectionBlock {
     display: flex;
     flex-direction: column;

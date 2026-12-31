@@ -1,6 +1,7 @@
 import { HttpError } from "./http.js";
 
 const GITHUB_API = "https://api.github.com";
+const GITHUB_PASSTHROUGH_STATUSES = new Set([400, 404, 409, 422, 429]);
 
 export function getGitHubConfig(env) {
   if (!env.GITHUB_TOKEN) {
@@ -88,9 +89,12 @@ export async function githubFetch(path, token, options = {}) {
   }
 
   if (!res.ok) {
+    const status = GITHUB_PASSTHROUGH_STATUSES.has(res.status)
+      ? res.status
+      : 500;
     throw new HttpError(
       data?.message || `Error de GitHub API (${res.status})`,
-      res.status === 404 ? 404 : res.status === 409 ? 409 : 502,
+      status,
       data,
     );
   }
@@ -174,7 +178,7 @@ export async function fetchAllNovelsViaGraphQL(cfg) {
   if (result?.errors?.length) {
     throw new HttpError(
       "Error consultando novelas en GitHub GraphQL.",
-      502,
+      500,
       result.errors,
     );
   }
